@@ -15,6 +15,7 @@ import { FileUploadSection } from './components/FileUploadSection';
 import { FileList } from './components/FileList';
 import { ChatHistoryView } from './components/ChatHistoryView';
 import { WorksheetHome } from './components/WorksheetHome';
+import { DebugChunkInspector } from './components/DebugChunkInspector';
 
 type ClassDetails = {
   id: string;
@@ -79,7 +80,7 @@ export default function ClassDetailsPage() {
   const [classData, setClassData] = useState<ClassDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'files' | 'students' | 'history' | 'worksheets'>('files');
+  const [activeTab, setActiveTab] = useState<'files' | 'students' | 'history' | 'worksheets' | 'debug'>('files');
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [selectedCode, setSelectedCode] = useState<{ code: string; qr: string } | null>(null);
   const [generatingCode, setGeneratingCode] = useState(false);
@@ -276,6 +277,12 @@ export default function ClassDetailsPage() {
           >
             Worksheets ({classData._count.worksheets})
           </a>
+          <a
+            className={`tab ${activeTab === 'debug' ? 'tab-active bg-warning text-warning-content' : 'text-primary-content/80 hover:text-primary-content'}`}
+            onClick={() => setActiveTab('debug')}
+          >
+            Debug
+          </a>
         </div>
 
         {/* Files Tab */}
@@ -396,6 +403,11 @@ export default function ClassDetailsPage() {
         {/* Worksheets Tab */}
         {activeTab === 'worksheets' && (
             <WorksheetHome />
+        )}
+
+        {/* Debug Tab */}
+        {activeTab === 'debug' && (
+          <DebugChunkInspector classId={classId} />
         )}
 
         {/* QR Code Modal */}
