@@ -7,6 +7,7 @@ import {
   FileDebugInfo,
   ChunkDebugInfo,
 } from '@/app/actions/debug';
+import { SearchDebugger } from './SearchDebugger';
 
 interface DebugChunkInspectorProps {
   classId: string;
@@ -339,6 +340,9 @@ export function DebugChunkInspector({ classId }: DebugChunkInspectorProps) {
 
   return (
     <div className="space-y-6">
+      {/* Search Debugger */}
+      <SearchDebugger classId={classId} />
+
       {/* Overall Stats Card */}
       <div className="card bg-base-200 shadow-xl">
         <div className="card-body">
