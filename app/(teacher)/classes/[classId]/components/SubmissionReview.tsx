@@ -17,10 +17,10 @@ type WorksheetData = {
 type SubmissionReviewProps = {
   submission: {
     id: string;
-    student: {
+    student?: {
       name: string;
     };
-    answers: Record<number, string>;
+    answers: Record<number, string> | string;
   };
   worksheet: {
       id: string;
@@ -63,7 +63,7 @@ export function SubmissionReview({ submission, worksheet, onBack }: SubmissionRe
         <div className="flex justify-between items-center mb-4">
           <div>
             <h2 className="card-title text-primary-content">Reviewing Submission</h2>
-            <p className="text-primary-content/80">Student: {submission.student.name}</p>
+            <p className="text-primary-content/80">Student: {submission.student?.name || 'Unknown'}</p>
           </div>
           <button onClick={onBack} className="btn btn-outline">← Back to Submissions</button>
         </div>

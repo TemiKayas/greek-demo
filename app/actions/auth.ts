@@ -92,7 +92,7 @@ export async function signup(formData: FormData): Promise<ActionResult<{ userId:
 /**
  * Log in a user
  */
-export async function login(formData: FormData): Promise<ActionResult> {
+export async function login(formData: FormData): Promise<ActionResult<{ role: UserRole }>> {
   try {
     // Parse and validate form data
     const rawData = {
@@ -111,6 +111,19 @@ export async function login(formData: FormData): Promise<ActionResult> {
 
     const { email, password } = validatedData.data;
 
+    // Find the user to get their role
+    const user = await db.user.findUnique({
+      where: { email },
+      select: { role: true },
+    });
+
+    if (!user) {
+      return {
+        success: false,
+        error: 'Invalid email or password',
+      };
+    }
+
     // Attempt to sign in
     await signIn('credentials', {
       email,
@@ -118,7 +131,7 @@ export async function login(formData: FormData): Promise<ActionResult> {
       redirect: false,
     });
 
-    return { success: true, data: undefined };
+    return { success: true, data: { role: user.role } };
   } catch (error) {
     console.error('Login error:', error);
 

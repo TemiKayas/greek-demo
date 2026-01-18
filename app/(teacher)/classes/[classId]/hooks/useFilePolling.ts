@@ -23,7 +23,7 @@ export interface ProcessingStageInfo {
   stage: string;
   description: string;
   estimatedTimeRemaining: number; // seconds
-  icon: string;
+  iconType: 'queued' | 'extracting' | 'chunking' | 'embedding' | 'completed' | 'failed';
 }
 
 /**
@@ -38,7 +38,7 @@ export function estimateProcessingStage(
       stage: 'QUEUED',
       description: 'Waiting in queue...',
       estimatedTimeRemaining: 90, // Total estimate: 30 + 15 + 45
-      icon: '⏳',
+      iconType: 'queued',
     };
   }
 
@@ -49,7 +49,7 @@ export function estimateProcessingStage(
         stage: 'EXTRACTING',
         description: 'Extracting text from document...',
         estimatedTimeRemaining: 90 - elapsedSeconds,
-        icon: '📄',
+        iconType: 'extracting',
       };
     }
 
@@ -59,7 +59,7 @@ export function estimateProcessingStage(
         stage: 'CHUNKING',
         description: 'Creating hierarchical chunks...',
         estimatedTimeRemaining: 90 - elapsedSeconds,
-        icon: '🧩',
+        iconType: 'chunking',
       };
     }
 
@@ -68,7 +68,7 @@ export function estimateProcessingStage(
       stage: 'EMBEDDING',
       description: 'Generating embeddings...',
       estimatedTimeRemaining: Math.max(90 - elapsedSeconds, 5),
-      icon: '🤖',
+      iconType: 'embedding',
     };
   }
 
@@ -77,7 +77,7 @@ export function estimateProcessingStage(
       stage: 'COMPLETED',
       description: `Ready (${file._count.chunks} chunks)`,
       estimatedTimeRemaining: 0,
-      icon: '✅',
+      iconType: 'completed',
     };
   }
 
@@ -86,7 +86,7 @@ export function estimateProcessingStage(
     stage: 'FAILED',
     description: file.errorMessage || 'Processing failed',
     estimatedTimeRemaining: 0,
-    icon: '❌',
+    iconType: 'failed',
   };
 }
 

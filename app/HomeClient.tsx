@@ -1,10 +1,107 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useRef } from 'react';
+import { Upload, Shield, Users, BookCheck, Quote, Clock } from 'lucide-react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { PrimaryButton, SecondaryButton } from './components/AnimatedButtons';
+import { useSession } from 'next-auth/react';
+
+// Register ScrollTrigger plugin
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(ScrollTrigger);
+}
 
 export default function HomeClient() {
+  const { data: session } = useSession();
   const [inviteCode, setInviteCode] = useState('');
+
+  // Refs for animations
+  const heroRef = useRef<HTMLDivElement>(null);
+  const heroTextRef = useRef<HTMLDivElement>(null);
+  const joinSectionRef = useRef<HTMLDivElement>(null);
+  const problemRef = useRef<HTMLDivElement>(null);
+  const workflowRef = useRef<HTMLDivElement>(null);
+  const studentRef = useRef<HTMLDivElement>(null);
+  const ctaRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      // Hero animation timeline
+      const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      // Set initial states
+      gsap.set(heroTextRef.current, { opacity: 0, y: 30 });
+      gsap.set(joinSectionRef.current, { opacity: 0, y: 40 });
+
+      // Animate hero text
+      heroTl
+        .to(heroTextRef.current, { opacity: 1, y: 0, duration: 0.8 })
+        .to(joinSectionRef.current, { opacity: 1, y: 0, duration: 0.7 }, '-=0.4');
+
+      // Scroll-triggered animations for sections below fold
+      if (problemRef.current) {
+        gsap.from(problemRef.current.querySelectorAll('.animate-item'), {
+          scrollTrigger: {
+            trigger: problemRef.current,
+            start: 'top 80%',
+            toggleActions: 'play none none none',
+          },
+          opacity: 0,
+          y: 40,
+          duration: 0.7,
+          stagger: 0.15,
+          ease: 'power2.out',
+        });
+      }
+
+      if (workflowRef.current) {
+        gsap.from(workflowRef.current.querySelectorAll('.workflow-step'), {
+          scrollTrigger: {
+            trigger: workflowRef.current,
+            start: 'top 80%',
+            toggleActions: 'play none none none',
+          },
+          opacity: 0,
+          x: -30,
+          duration: 0.6,
+          stagger: 0.2,
+          ease: 'power2.out',
+        });
+      }
+
+      if (studentRef.current) {
+        gsap.from(studentRef.current.querySelectorAll('.student-feature'), {
+          scrollTrigger: {
+            trigger: studentRef.current,
+            start: 'top 80%',
+            toggleActions: 'play none none none',
+          },
+          opacity: 0,
+          y: 30,
+          duration: 0.6,
+          stagger: 0.15,
+          ease: 'power2.out',
+        });
+      }
+
+      if (ctaRef.current) {
+        gsap.from(ctaRef.current, {
+          scrollTrigger: {
+            trigger: ctaRef.current,
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+          opacity: 0,
+          scale: 0.95,
+          duration: 0.6,
+          ease: 'power2.out',
+        });
+      }
+    });
+
+    return () => ctx.revert();
+  }, []);
 
   function handleJoinClass(e: React.FormEvent) {
     e.preventDefault();
@@ -14,162 +111,259 @@ export default function HomeClient() {
   }
 
   return (
-    <div className="min-h-screen bg-base-100">
-      {/* Main Content */}
-      <main className="container mx-auto px-4 lg:px-8 py-12">
-        <div className="max-w-4xl mx-auto">
-          {/* Hero Section */}
-          <div className="text-center mb-12">
-            <h2 className="text-4xl sm:text-5xl font-bold mb-4 text-base-content">
-              AI-Powered Learning the proven way
-            </h2>
-            <p className="text-xl text-base-content/70 mb-2">
-              Teachers create interactive materials. Students learn with AI assistance.
-            </p>
-          </div>
+    <div className="min-h-screen bg-neutral-50">
+      {/* Hero Section - Text Left, Join Right */}
+      <section ref={heroRef} className="relative overflow-hidden">
+        {/* Subtle gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-white via-neutral-50 to-neutral-100" />
 
-          {/* Join Class Card */}
-          <div className="card bg-base-200 shadow-xl mb-8">
-            <div className="card-body">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-primary/30 rounded-lg flex items-center justify-center">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-6 w-6 text-primary-content"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path d="M12 14l9-5-9-5-9 5 9 5z" />
-                    <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"
-                    />
-                  </svg>
-                </div>
-                <h3 className="text-2xl font-bold text-primary-content">Join a Class</h3>
-              </div>
-
-              <p className="text-primary-content/80 mb-6">
-                Have an invite code from your teacher? Enter it below to join your class.
+        <div className="relative max-w-6xl mx-auto px-6 pt-16 pb-20 lg:pt-24 lg:pb-28">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+            {/* Left - Text Content */}
+            <div ref={heroTextRef}>
+              <p className="text-primary font-medium text-sm tracking-wide uppercase mb-4">
+                For Universities & Educators
               </p>
+              <h1 className="text-4xl sm:text-5xl lg:text-5xl xl:text-6xl font-bold text-neutral-900 leading-[1.1] mb-6">
+                The Infinite Teaching Assistant
+              </h1>
+              <p className="text-lg text-neutral-600 leading-relaxed mb-8 max-w-lg">
+                Deploy a private RAG-powered chatbot for your course in under sixty seconds.
+                Pedagogically aligned with your materials. Powered by the world&apos;s most advanced LLMs.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {session?.user ? (
+                  // Logged in - show dashboard button based on role
+                  <PrimaryButton href={session.user.role === 'TEACHER' ? '/classes' : '/dashboard'}>
+                    Go to {session.user.role === 'TEACHER' ? 'Classes' : 'Dashboard'}
+                  </PrimaryButton>
+                ) : (
+                  // Not logged in - show signup/signin
+                  <>
+                    <PrimaryButton href="/signup">
+                      Get Started Free
+                    </PrimaryButton>
+                    <SecondaryButton href="/login">
+                      Sign In
+                    </SecondaryButton>
+                  </>
+                )}
+              </div>
+            </div>
 
-              <form onSubmit={handleJoinClass} className="space-y-4">
-                <div className="form-control">
-                  <label className="label">
-                    <span className="label-text font-medium text-primary-content">Class Invite Code</span>
-                  </label>
+            {/* Right - Join Class Card */}
+            <div ref={joinSectionRef} className="lg:pl-8">
+              <div className="bg-white rounded-2xl border border-neutral-200 shadow-lg p-8 max-w-md mx-auto lg:mx-0 lg:ml-auto">
+                <div className="flex items-center gap-2 mb-5">
+                  <Users className="w-6 h-6 text-primary" strokeWidth={2} />
+                  <h3 className="text-xl font-semibold text-neutral-900">Join a Class</h3>
+                </div>
+
+                <p className="text-neutral-600 mb-6 text-sm">
+                  Have an invite code from your instructor?
+                </p>
+
+                <form onSubmit={handleJoinClass} className="space-y-4">
                   <input
                     type="text"
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                     placeholder="ABC123"
                     maxLength={6}
-                    className="input input-bordered input-lg text-center font-mono text-2xl tracking-widest bg-base-100 text-base-content"
+                    className="w-full px-4 py-3 text-center font-mono text-xl tracking-[0.4em] border border-neutral-300 rounded-xl focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all bg-white text-neutral-900 placeholder:text-neutral-400"
                     required
                   />
-                  <label className="label">
-                    <span className="label-text-alt text-primary-content/70">
-                      Enter the 6-character code from your teacher
-                    </span>
-                  </label>
-                </div>
-
-                <button type="submit" className="btn btn-primary btn-block btn-lg">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="h-6 w-6"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M13 7l5 5m0 0l-5 5m5-5H6"
-                    />
-                  </svg>
-                  Join Class
-                </button>
-              </form>
-            </div>
-          </div>
-
-          {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <div className="card bg-base-200 shadow-lg">
-              <div className="card-body">
-                <div className="w-12 h-12 bg-primary/30 rounded-lg flex items-center justify-center mb-3">
-                  <svg className="w-7 h-7 text-primary-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                </div>
-                <h4 className="card-title text-lg text-primary-content">AI-Generated Materials</h4>
-                <p className="text-sm text-primary-content/80">
-                  Flashcards, worksheets, and summaries created automatically from PDFs
-                </p>
-              </div>
-            </div>
-
-            <div className="card bg-base-200 shadow-lg">
-              <div className="card-body">
-                <div className="w-12 h-12 bg-primary/30 rounded-lg flex items-center justify-center mb-3">
-                  <svg className="w-7 h-7 text-primary-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                  </svg>
-                </div>
-                <h4 className="card-title text-lg text-primary-content">AI Chatbot</h4>
-                <p className="text-sm text-primary-content/80">
-                  Ask questions about your learning materials and get instant answers
-                </p>
-              </div>
-            </div>
-
-            <div className="card bg-base-200 shadow-lg">
-              <div className="card-body">
-                <div className="w-12 h-12 bg-primary/30 rounded-lg flex items-center justify-center mb-3">
-                  <svg className="w-7 h-7 text-primary-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                </div>
-                <h4 className="card-title text-lg text-primary-content">Track Progress</h4>
-                <p className="text-sm text-primary-content/80">
-                  Teachers can view student questions and identify common struggles
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* For Teachers */}
-          <div className="card bg-base-200 shadow-lg">
-            <div className="card-body text-center">
-              <h3 className="text-xl font-bold mb-2 text-primary-content">Are you a teacher?</h3>
-              <p className="text-primary-content/80 mb-4">
-                Create classes, upload materials, and generate interactive learning content
-              </p>
-              <div className="flex gap-3 justify-center">
-                <Link href="/signup" className="btn btn-primary">
-                  Get Started
-                </Link>
-                <Link href="/login" className="btn btn-outline btn-primary-content">
-                  Sign In
-                </Link>
+                  <PrimaryButton type="button" className="w-full">
+                    Join Class
+                  </PrimaryButton>
+                </form>
               </div>
             </div>
           </div>
         </div>
-      </main>
+      </section>
 
-      {/* Footer */}
-      <footer className="mt-12 py-6 bg-base-300 border-t border-primary-content/20 text-primary-content/80 text-center">
-        <p className="text-sm">
-          Built with Next.js, Prisma, and OpenAI
-        </p>
-      </footer>
+      {/* Problem / Solution Section */}
+      <section ref={problemRef} className="py-20 lg:py-28 bg-white border-t border-neutral-100">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-14 animate-item max-w-3xl mx-auto">
+            <h2 className="text-3xl lg:text-4xl font-bold text-neutral-900 mb-4">
+              University-Level Depth Meets AI Precision
+            </h2>
+            <p className="text-lg text-neutral-600 leading-relaxed">
+              General-purpose AI often lacks the nuance of specialized university courses.
+              ClassChat bridges that gap by grounding advanced LLMs directly in your specific
+              lectures, slide decks, and research papers.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 animate-item max-w-5xl mx-auto">
+            <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-100 text-center">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4 mx-auto">
+                <BookCheck className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="font-semibold text-neutral-900 mb-2">Course-Specific</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                AI responses are grounded in your exact curriculum, not generic internet knowledge.
+              </p>
+            </div>
+            <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-100 text-center">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4 mx-auto">
+                <Shield className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="font-semibold text-neutral-900 mb-2">Pedagogically Safe</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                Guardrails ensure students stay aligned with your teaching methodology.
+              </p>
+            </div>
+            <div className="bg-neutral-50 rounded-xl p-6 border border-neutral-100 text-center">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4 mx-auto">
+                <Quote className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="font-semibold text-neutral-900 mb-2">Fully Cited</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                Every response points back to specific slides or pages in your materials.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Professor Workflow Section */}
+      <section ref={workflowRef} className="py-20 lg:py-28 bg-neutral-50">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-14 max-w-2xl mx-auto">
+            <p className="text-primary font-medium text-sm tracking-wide uppercase mb-3">
+              For Instructors
+            </p>
+            <h2 className="text-3xl lg:text-4xl font-bold text-neutral-900 mb-4">
+              Zero Prep. Total Coverage.
+            </h2>
+          </div>
+
+          <div className="space-y-5 max-w-2xl mx-auto">
+            <div className="workflow-step flex gap-5 items-start bg-white rounded-xl p-6 border border-neutral-200">
+              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Upload className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-neutral-900 mb-1">Upload Your Archive</h3>
+                <p className="text-neutral-600 text-sm leading-relaxed">
+                  Drop in PDFs, PowerPoints, or syllabus notes. No special formatting required.
+                </p>
+              </div>
+            </div>
+
+            <div className="workflow-step flex gap-5 items-start bg-white rounded-xl p-6 border border-neutral-200">
+              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Shield className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-neutral-900 mb-1">Set the Guardrails</h3>
+                <p className="text-neutral-600 text-sm leading-relaxed">
+                  The AI is locked to your data, ensuring students stay on track with your specific methodology.
+                </p>
+              </div>
+            </div>
+
+            <div className="workflow-step flex gap-5 items-start bg-white rounded-xl p-6 border border-neutral-200">
+              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Users className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-neutral-900 mb-1">Scale Your Support</h3>
+                <p className="text-neutral-600 text-sm leading-relaxed">
+                  Provide every student with a 1-on-1 tutor that knows your course as well as you do.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Student Experience Section */}
+      <section ref={studentRef} className="py-20 lg:py-28 bg-white border-t border-neutral-100">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="text-center mb-14 max-w-2xl mx-auto">
+            <p className="text-primary font-medium text-sm tracking-wide uppercase mb-3">
+              For Students
+            </p>
+            <h2 className="text-3xl lg:text-4xl font-bold text-neutral-900 mb-4">
+              Study Smarter, Not Wider
+            </h2>
+            <p className="text-lg text-neutral-600">
+              No more guessing which online resources are accurate. Get instant answers that are:
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+            <div className="student-feature text-center p-6">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <BookCheck className="w-7 h-7 text-primary" />
+              </div>
+              <h3 className="font-semibold text-neutral-900 mb-2">Syllabus-Correct</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                Aligned with your instructor&apos;s specific teaching and course objectives.
+              </p>
+            </div>
+
+            <div className="student-feature text-center p-6">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Quote className="w-7 h-7 text-primary" />
+              </div>
+              <h3 className="font-semibold text-neutral-900 mb-2">Fully Cited</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                Every response points back to the specific slide or page in your materials.
+              </p>
+            </div>
+
+            <div className="student-feature text-center p-6">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Clock className="w-7 h-7 text-primary" />
+              </div>
+              <h3 className="font-semibold text-neutral-900 mb-2">Always Available</h3>
+              <p className="text-neutral-600 text-sm leading-relaxed">
+                Office hours that never close. Get help whenever you need it.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 lg:py-24 bg-neutral-50">
+        <div className="max-w-6xl mx-auto px-6">
+          <div
+            ref={ctaRef}
+            className="bg-white rounded-2xl p-10 lg:p-14 text-center border border-neutral-200 shadow-sm max-w-3xl mx-auto"
+          >
+            <h3 className="text-2xl lg:text-3xl font-bold text-neutral-900 mb-4">
+              {session?.user ? 'Continue where you left off' : 'Ready to transform your course?'}
+            </h3>
+            <p className="text-neutral-600 mb-8 max-w-xl mx-auto">
+              {session?.user
+                ? 'Access your classes, manage materials, and help your students succeed.'
+                : 'Create classes, upload course materials, and empower your students with AI-assisted learning.'}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              {session?.user ? (
+                <PrimaryButton href={session.user.role === 'TEACHER' ? '/classes' : '/dashboard'} className="px-8">
+                  Go to {session.user.role === 'TEACHER' ? 'Classes' : 'Dashboard'}
+                </PrimaryButton>
+              ) : (
+                <>
+                  <PrimaryButton href="/signup" className="px-8">
+                    Get Started Free
+                  </PrimaryButton>
+                  <SecondaryButton href="/login" className="px-8">
+                    Sign In
+                  </SecondaryButton>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

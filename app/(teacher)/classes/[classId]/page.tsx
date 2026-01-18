@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -15,6 +15,23 @@ import { FileUploadSection } from './components/FileUploadSection';
 import { FileList } from './components/FileList';
 import { ChatHistoryView } from './components/ChatHistoryView';
 import { WorksheetHome } from './components/WorksheetHome';
+import {
+  ArrowLeft,
+  Users,
+  FileText,
+  MessageSquare,
+  ClipboardList,
+  MoreHorizontal,
+  Trash2,
+  QrCode,
+  Copy,
+  X,
+  Plus,
+  CheckCircle,
+  Share2,
+} from 'lucide-react';
+import { PrimaryButton, SecondaryButton } from '@/app/components/AnimatedButtons';
+import gsap from 'gsap';
 
 type ClassDetails = {
   id: string;
@@ -86,6 +103,10 @@ export default function ClassDetailsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const qrModalRef = useRef<HTMLDivElement>(null);
+  const qrContentRef = useRef<HTMLDivElement>(null);
 
   const loadClassDetails = useCallback(async () => {
     setLoading(true);
@@ -158,12 +179,24 @@ export default function ClassDetailsPage() {
     const baseUrl = window.location.origin;
     const inviteUrl = `${baseUrl}/join/${code}`;
     navigator.clipboard.writeText(inviteUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
+
+  // Animate QR modal when it opens
+  useEffect(() => {
+    if (showCodeModal && qrContentRef.current) {
+      gsap.fromTo(qrContentRef.current,
+        { opacity: 0, scale: 0.95, y: 20 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: 'power2.out' }
+      );
+    }
+  }, [showCodeModal]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-base-100 p-8">
-        <div className="max-w-7xl mx-auto">
+      <div className="min-h-screen bg-neutral-50 p-6 lg:p-8">
+        <div className="max-w-6xl mx-auto">
           <div className="flex justify-center items-center h-64">
             <span className="loading loading-spinner loading-lg text-primary"></span>
           </div>
@@ -174,110 +207,118 @@ export default function ClassDetailsPage() {
 
   if (error || !classData) {
     return (
-      <div className="min-h-screen bg-base-100 p-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="alert alert-error">
+      <div className="min-h-screen bg-neutral-50 p-6 lg:p-8">
+        <div className="max-w-6xl mx-auto">
+          <div className="alert alert-error mb-4">
             <span>{error || 'Class not found'}</span>
           </div>
-          <Link href="/classes" className="btn btn-primary mt-4">
-            ← Back to Classes
-          </Link>
+          <PrimaryButton href="/classes" showArrow={false}>
+            <ArrowLeft className="w-4 h-4" />
+            Back to Classes
+          </PrimaryButton>
         </div>
       </div>
     );
   }
 
+  const tabs = [
+    { id: 'files', label: 'Files', count: classData._count.files, icon: FileText },
+    { id: 'students', label: 'Students', count: classData.memberships.length, icon: Users },
+    { id: 'history', label: 'Chat History', count: classData._count.chatConversations, icon: MessageSquare },
+    { id: 'worksheets', label: 'Worksheets', count: classData._count.worksheets, icon: ClipboardList },
+  ] as const;
+
   return (
-    <div className="min-h-screen bg-base-100 p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex justify-between items-start mb-8">
-          <div>
-            <div className="flex gap-2 mb-2">
-              <Link href="/classes" className="btn btn-primary btn-sm">
-                ← Back to Classes
-              </Link>
-              <Link href="/" className="btn btn-outline btn-sm border-base-content text-base-content hover:bg-base-200 hover:text-primary-content">
-                Home
-              </Link>
-            </div>
-            <h1 className="text-4xl font-bold text-base-content">{classData.name}</h1>
-            {classData.description && (
-              <p className="text-base-content/70 mt-2">{classData.description}</p>
-            )}
-          </div>
-          <div className="dropdown dropdown-end">
-            <label tabIndex={0} className="btn btn-outline border-base-content text-base-content hover:bg-base-200 hover:text-primary-content">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+    <div className="min-h-screen bg-neutral-50">
+      {/* Header */}
+      <div className="bg-white border-b border-neutral-200">
+        <div className="max-w-6xl mx-auto px-6 py-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <Link
+                href="/classes"
+                className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900 mb-3 transition-colors"
               >
-                <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
-              </svg>
-            </label>
-            <ul
-              tabIndex={0}
-              className="dropdown-content menu p-2 shadow bg-base-200 rounded-box w-52"
-            >
-              <li>
-                <button onClick={handleDeleteClass} className="text-error-content hover:bg-error">
-                  Delete Class
-                </button>
-              </li>
-            </ul>
+                <ArrowLeft className="w-4 h-4" />
+                Back to Classes
+              </Link>
+              <h1 className="text-2xl font-bold text-neutral-900">{classData.name}</h1>
+              {classData.description && (
+                <p className="text-neutral-500 mt-1 text-sm max-w-2xl">{classData.description}</p>
+              )}
+            </div>
+
+            <div className="dropdown dropdown-end">
+              <label tabIndex={0} className="btn btn-ghost btn-sm">
+                <MoreHorizontal className="w-5 h-5 text-neutral-500" />
+              </label>
+              <ul tabIndex={0} className="dropdown-content menu p-2 shadow-lg bg-white rounded-lg w-48 border border-neutral-200">
+                <li>
+                  <button onClick={handleDeleteClass} className="text-error hover:bg-error/10">
+                    <Trash2 className="w-4 h-4" />
+                    Delete Class
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Stats Row */}
+          <div className="mt-6 pt-6 border-t border-neutral-100">
+            <div className="flex items-center justify-center gap-3">
+              {[
+                { label: 'Students', value: classData.memberships.length, icon: Users, color: 'bg-primary/10 text-primary' },
+                { label: 'Files', value: classData._count.files, icon: FileText, color: 'bg-success/10 text-success' },
+                { label: 'Conversations', value: classData._count.chatConversations, icon: MessageSquare, color: 'bg-info/10 text-info' },
+                { label: 'Worksheets', value: classData._count.worksheets, icon: ClipboardList, color: 'bg-warning/10 text-warning' },
+              ].map((stat, index) => (
+                <div key={stat.label} className="flex items-center">
+                  <div className="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-neutral-50 border border-neutral-200 hover:border-neutral-300 transition-colors">
+                    <div className={`w-9 h-9 rounded-lg ${stat.color} flex items-center justify-center`}>
+                      <stat.icon className="w-4 h-4" />
+                    </div>
+                    <div className="text-left">
+                      <div className="text-lg font-bold text-neutral-900">{stat.value}</div>
+                      <div className="text-xs text-neutral-500">{stat.label}</div>
+                    </div>
+                  </div>
+                  {index < 3 && <div className="w-px h-8 bg-neutral-200 mx-3" />}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* Stats */}
-        <div className="stats shadow mb-8 w-full bg-base-200">
-          <div className="stat">
-            <div className="stat-title text-primary-content/70">Students</div>
-            <div className="stat-value text-primary-content">{classData.memberships.length}</div>
-          </div>
-          <div className="stat">
-            <div className="stat-title text-primary-content/70">Files Uploaded</div>
-            <div className="stat-value text-primary-content">{classData._count.files}</div>
-          </div>
-          <div className="stat">
-            <div className="stat-title text-primary-content/70">Chat Conversations</div>
-            <div className="stat-value text-primary-content">{classData._count.chatConversations}</div>
-          </div>
-          <div className="stat">
-            <div className="stat-title text-primary-content/70">Worksheets</div>
-            <div className="stat-value text-primary-content">{classData._count.worksheets}</div>
+      {/* Tabs */}
+      <div className="bg-white border-b border-neutral-200 sticky top-0 z-10">
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="flex gap-1">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                  activeTab === tab.id
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-neutral-500 hover:text-neutral-900 hover:border-neutral-300'
+                }`}
+              >
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+                <span className={`px-1.5 py-0.5 rounded text-xs ${
+                  activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-neutral-100 text-neutral-500'
+                }`}>
+                  {tab.count}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* Tabs */}
-        <div className="tabs tabs-boxed mb-6 bg-base-200">
-          <a
-            className={`tab ${activeTab === 'files' ? 'tab-active bg-primary text-primary-content' : 'text-primary-content/80 hover:text-primary-content'}`}
-            onClick={() => setActiveTab('files')}
-          >
-            Files ({classData._count.files})
-          </a>
-          <a
-            className={`tab ${activeTab === 'students' ? 'tab-active bg-primary text-primary-content' : 'text-primary-content/80 hover:text-primary-content'}`}
-            onClick={() => setActiveTab('students')}
-          >
-            Students ({classData.memberships.length})
-          </a>
-          <a
-            className={`tab ${activeTab === 'history' ? 'tab-active bg-primary text-primary-content' : 'text-primary-content/80 hover:text-primary-content'}`}
-            onClick={() => setActiveTab('history')}
-          >
-            Chat History ({classData._count.chatConversations})
-          </a>
-          <a
-            className={`tab ${activeTab === 'worksheets' ? 'tab-active bg-primary text-primary-content' : 'text-primary-content/80 hover:text-primary-content'}`}
-            onClick={() => setActiveTab('worksheets')}
-          >
-            Worksheets ({classData._count.worksheets})
-          </a>
-        </div>
-
+      {/* Content */}
+      <div className="max-w-6xl mx-auto px-6 py-6">
         {/* Files Tab */}
         {activeTab === 'files' && (
           <div className="space-y-6">
@@ -295,96 +336,108 @@ export default function ClassDetailsPage() {
 
         {/* Students Tab */}
         {activeTab === 'students' && (
-          <div className="card bg-base-200 shadow-xl">
-            <div className="card-body">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="card-title text-primary-content">Student Roster</h2>
-                <button
+          <div className="bg-white rounded-xl border border-neutral-200 shadow-sm">
+            <div className="p-5 border-b border-neutral-100">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-semibold text-neutral-900">Student Roster</h2>
+                  <p className="text-sm text-neutral-500 mt-0.5">
+                    {classData.memberships.length} student{classData.memberships.length !== 1 ? 's' : ''} enrolled
+                  </p>
+                </div>
+                <PrimaryButton
+                  type="button"
                   onClick={handleGenerateCode}
-                  className={`btn btn-primary btn-sm ${
-                    generatingCode ? 'loading' : ''
-                  }`}
+                  className="py-2 text-sm"
                   disabled={generatingCode}
+                  showArrow={false}
                 >
-                  {generatingCode ? 'Generating...' : 'Generate Invite Code'}
-                </button>
+                  {generatingCode ? (
+                    <span className="loading loading-spinner loading-xs"></span>
+                  ) : (
+                    <Plus className="w-4 h-4" />
+                  )}
+                  Generate Invite Code
+                </PrimaryButton>
               </div>
-
-              {classData.memberships.length === 0 ? (
-                <div className="text-center py-12">
-                  <p className="text-primary-content/80 mb-4">
-                    No students have joined yet
-                  </p>
-                  <p className="text-sm text-primary-content/70 mb-4">
-                    Share an invite code with your students to get started
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="table">
-                    <thead>
-                      <tr className="text-primary-content">
-                        <th className="text-primary-content">Name</th>
-                        <th className="text-primary-content">Email</th>
-                        <th className="text-primary-content">Joined</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {classData.memberships.map((membership) => (
-                        <tr key={membership.id} className="text-primary-content/90 hover:bg-base-300">
-                          <td className="text-primary-content">{membership.user.name}</td>
-                          <td className="text-primary-content/80">{membership.user.email}</td>
-                          <td className="text-primary-content/80">
-                            {new Date(membership.joinedAt).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {classData.inviteCodes.length > 0 && (
-                <div className="mt-6">
-                  <h3 className="font-semibold mb-3 text-primary-content">Active Invite Codes</h3>
-                  <div className="space-y-3">
-                    {classData.inviteCodes.filter(code => code.isActive).map((code) => (
-                      <div
-                        key={code.id}
-                        className="flex items-center justify-between p-3 border border-primary-content/30 rounded-lg bg-base-300"
-                      >
-                        <div>
-                          <p className="font-mono text-xl font-bold text-primary-content">{code.code}</p>
-                          <p className="text-sm text-primary-content/70">
-                            Used {code.usedCount} times
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => showInviteCode(code.code)}
-                            className="btn btn-sm btn-outline border-primary-content text-primary-content hover:bg-primary hover:border-primary"
-                          >
-                            View QR
-                          </button>
-                          <button
-                            onClick={() => copyInviteCode(code.code)}
-                            className="btn btn-sm btn-primary"
-                          >
-                            Copy Link
-                          </button>
-                          <button
-                            onClick={() => handleRevokeCode(code.id)}
-                            className="btn btn-sm btn-error"
-                          >
-                            Deactivate
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
+
+            {classData.memberships.length === 0 ? (
+              <div className="text-center py-12 px-6">
+                <Users className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
+                <p className="text-neutral-600 font-medium mb-1">No students yet</p>
+                <p className="text-sm text-neutral-500">
+                  Share an invite code with your students to get started
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="table w-full">
+                  <thead>
+                    <tr className="border-neutral-100">
+                      <th className="text-neutral-500 font-medium text-xs uppercase">Name</th>
+                      <th className="text-neutral-500 font-medium text-xs uppercase">Email</th>
+                      <th className="text-neutral-500 font-medium text-xs uppercase">Joined</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {classData.memberships.map((membership) => (
+                      <tr key={membership.id} className="border-neutral-100 hover:bg-neutral-50">
+                        <td className="text-neutral-900 font-medium">{membership.user.name}</td>
+                        <td className="text-neutral-600">{membership.user.email}</td>
+                        <td className="text-neutral-500 text-sm">
+                          {new Date(membership.joinedAt).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Active Invite Codes */}
+            {classData.inviteCodes.filter(c => c.isActive).length > 0 && (
+              <div className="p-5 border-t border-neutral-100">
+                <h3 className="font-medium text-neutral-900 mb-3">Active Invite Codes</h3>
+                <div className="space-y-2">
+                  {classData.inviteCodes.filter(code => code.isActive).map((code) => (
+                    <div
+                      key={code.id}
+                      className="flex items-center justify-between p-3 bg-neutral-50 rounded-lg border border-neutral-200"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-lg font-bold text-neutral-900">{code.code}</span>
+                        <span className="text-xs text-neutral-500 bg-neutral-200 px-2 py-0.5 rounded">
+                          Used {code.usedCount}x
+                        </span>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => showInviteCode(code.code)}
+                          className="btn btn-sm btn-ghost gap-1"
+                        >
+                          <QrCode className="w-4 h-4" />
+                          QR
+                        </button>
+                        <button
+                          onClick={() => copyInviteCode(code.code)}
+                          className="btn btn-sm btn-ghost gap-1"
+                        >
+                          <Copy className="w-4 h-4" />
+                          Copy
+                        </button>
+                        <button
+                          onClick={() => handleRevokeCode(code.id)}
+                          className="btn btn-sm btn-ghost text-error"
+                        >
+                          Deactivate
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -395,85 +448,108 @@ export default function ClassDetailsPage() {
 
         {/* Worksheets Tab */}
         {activeTab === 'worksheets' && (
-            <WorksheetHome />
+          <WorksheetHome />
         )}
+      </div>
 
-        {/* QR Code Modal */}
-        {showCodeModal && selectedCode && (
-          <div className="modal modal-open">
-            <div className="modal-box">
-              <h3 className="font-bold text-lg mb-4">Invite Students</h3>
+      {/* QR Code Modal */}
+      {showCodeModal && selectedCode && (
+        <div
+          ref={qrModalRef}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+          onClick={() => {
+            setShowCodeModal(false);
+            setSelectedCode(null);
+            setCopied(false);
+          }}
+        >
+          <div
+            ref={qrContentRef}
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="bg-gradient-to-r from-primary to-primary-600 px-6 py-4 text-white text-center relative">
+              <button
+                onClick={() => {
+                  setShowCodeModal(false);
+                  setSelectedCode(null);
+                  setCopied(false);
+                }}
+                className="absolute right-3 top-3 p-1.5 hover:bg-white/20 rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-2">
+                <Share2 className="w-5 h-5" />
+              </div>
+              <h3 className="font-bold text-lg">Invite Students</h3>
+              <p className="text-white/80 text-xs mt-0.5">Share this code with your class</p>
+            </div>
 
-              <div className="text-center space-y-4">
-                <div className="bg-base-200 p-6 rounded-lg">
-                  <p className="text-sm text-base-content/70 mb-2">
-                    Invite Code
-                  </p>
-                  <p className="text-4xl font-mono font-bold tracking-wider">
-                    {selectedCode.code}
-                  </p>
-                </div>
-
-                <div className="bg-base-200 p-4 rounded-lg inline-block">
-                  <Image
-                    src={selectedCode.qr}
-                    alt="QR Code"
-                    width={192}
-                    height={192}
-                    className="w-48 h-48"
-                  />
-                </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => copyInviteCode(selectedCode.code)}
-                    className="btn btn-primary flex-1"
-                  >
-                    Copy Invite Link
-                  </button>
-                </div>
-
-                <p className="text-sm text-base-content/60">
-                  Students can scan this QR code or use the invite link
+            {/* Content */}
+            <div className="p-5">
+              {/* Invite Code Display */}
+              <div className="bg-neutral-50 rounded-xl p-4 mb-4 border border-neutral-200">
+                <p className="text-xs text-neutral-500 uppercase tracking-wide mb-1 text-center">Invite Code</p>
+                <p className="text-3xl font-mono font-bold tracking-[0.3em] text-neutral-900 text-center">
+                  {selectedCode.code}
                 </p>
               </div>
 
-              <div className="modal-action">
-                <button
-                  onClick={() => {
-                    setShowCodeModal(false);
-                    setSelectedCode(null);
-                  }}
-                  className="btn"
-                >
-                  Close
-                </button>
+              {/* QR Code */}
+              <div className="flex justify-center mb-4">
+                <div className="bg-white rounded-lg p-3 border-2 border-neutral-200 shadow-sm">
+                  <Image
+                    src={selectedCode.qr}
+                    alt="QR Code"
+                    width={140}
+                    height={140}
+                    className="w-36 h-36"
+                  />
+                </div>
               </div>
-            </div>
-            <div
-              className="modal-backdrop"
-              onClick={() => setShowCodeModal(false)}
-            ></div>
-          </div>
-        )}
 
-        {/* Toast Notification */}
-        {showToast && (
-          <div className="toast toast-top toast-end z-50">
-            <div className="alert alert-success shadow-lg">
-              <div className="flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>{toastMessage}</span>
-              </div>
-              <button onClick={() => setShowToast(false)} className="btn btn-sm btn-ghost">
-                ✕
-              </button>
+              {/* Copy Button */}
+              <PrimaryButton
+                type="button"
+                onClick={() => copyInviteCode(selectedCode.code)}
+                className="w-full"
+                showArrow={false}
+              >
+                {copied ? (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    Link Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Copy Invite Link
+                  </>
+                )}
+              </PrimaryButton>
+
+              <p className="text-xs text-neutral-500 text-center mt-3">
+                Scan the QR code or visit <span className="font-medium text-neutral-700">/join</span>
+              </p>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {showToast && (
+        <div className="toast toast-top toast-end z-50">
+          <div className="alert bg-white border border-neutral-200 shadow-lg">
+            <CheckCircle className="w-5 h-5 text-success" />
+            <span className="text-neutral-900">{toastMessage}</span>
+            <button onClick={() => setShowToast(false)} className="btn btn-sm btn-ghost">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

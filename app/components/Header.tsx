@@ -1,34 +1,88 @@
-import { auth } from '@/lib/auth';
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { useSession } from 'next-auth/react';
 import Navigation from './Navigation';
 import Link from 'next/link';
+import gsap from 'gsap';
 
-export default async function Header() {
-  const session = await auth();
+export default function Header() {
+  const { data: session } = useSession();
+  const [scrolled, setScrolled] = useState(false);
+  const logoRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 10);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  function handleLogoHover() {
+    if (logoRef.current) {
+      const letters = logoRef.current.querySelectorAll('.logo-letter');
+      // Animate letters up with a wave effect on hover
+      gsap.to(letters, {
+        y: -5,
+        duration: 0.3,
+        stagger: {
+          each: 0.04,
+          from: 'start',
+        },
+        ease: 'elastic.out(1.2, 0.5)',
+      });
+    }
+  }
+
+  function handleLogoLeave() {
+    if (logoRef.current) {
+      const letters = logoRef.current.querySelectorAll('.logo-letter');
+      // Animate letters back down smoothly
+      gsap.to(letters, {
+        y: 0,
+        duration: 0.25,
+        stagger: {
+          each: 0.03,
+          from: 'end',
+        },
+        ease: 'power2.out',
+      });
+    }
+  }
+
+  const logoText = 'ClassChat';
 
   return (
-    <header className="bg-base-200 border-b border-base-content/20 shadow-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4 py-3">
-        <div className="flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/30 rounded-lg flex items-center justify-center">
-              <svg
-                className="w-6 h-6 text-primary-content"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                />
-              </svg>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-primary-content">ClassChat</h1>
-              <p className="text-xs text-primary-content/80">AI-Powered Learning</p>
-            </div>
+    <header className={`sticky top-0 z-50 transition-all duration-300 ${
+      scrolled
+        ? 'bg-white/95 backdrop-blur-md border-b border-neutral-200 shadow-sm'
+        : 'bg-white border-b border-neutral-100'
+    }`}>
+      <div className="max-w-6xl mx-auto px-6">
+        <div className={`flex items-center justify-between transition-all duration-300 ${
+          scrolled ? 'h-14' : 'h-16'
+        }`}>
+          <Link
+            href="/"
+            className="group flex items-center"
+            onMouseEnter={handleLogoHover}
+            onMouseLeave={handleLogoLeave}
+          >
+            <span ref={logoRef} className="text-2xl font-bold tracking-tight">
+              {logoText.split('').map((letter, idx) => (
+                <span
+                  key={idx}
+                  className="logo-letter inline-block"
+                  style={{
+                    color: letter === 'C' ? '#0D7FEA' : '#1A1A19'
+                  }}
+                >
+                  {letter}
+                </span>
+              ))}
+            </span>
           </Link>
           <Navigation user={session?.user || null} />
         </div>

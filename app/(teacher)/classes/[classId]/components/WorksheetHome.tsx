@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { getWorksheetsForClass, deleteWorksheet } from '@/app/actions/worksheet';
 import { WorksheetGenerator } from './WorksheetGenerator';
 import { TeacherWorksheetView } from './TeacherWorksheetView';
 import { WorksheetPreview } from './WorksheetPreview';
+import { ClipboardList, Plus, Eye, Users, Trash2, X, FileQuestion, Loader2 } from 'lucide-react';
+import { PrimaryButton, SecondaryButton } from '@/app/components/AnimatedButtons';
+import gsap from 'gsap';
 
 type Worksheet = {
   id: string;
@@ -150,6 +153,20 @@ export function WorksheetHome() {
     }
   }
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Animate cards on load
+    if (!loading && cardsRef.current) {
+      const cards = cardsRef.current.querySelectorAll('.worksheet-card');
+      gsap.fromTo(cards,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.4, stagger: 0.08, ease: 'power2.out' }
+      );
+    }
+  }, [loading, worksheets]);
+
   // Show preview if worksheet data exists
   if (previewData) {
     return (
@@ -170,92 +187,129 @@ export function WorksheetHome() {
   }
 
   return (
-    <>
-      <div className="card bg-base-200 shadow-xl">
-        <div className="card-body">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="card-title text-primary-content">Worksheets</h2>
-            <button
-              className="btn btn-primary"
+    <div ref={containerRef}>
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm">
+        {/* Header */}
+        <div className="p-5 border-b border-neutral-100">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                <ClipboardList className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h2 className="font-semibold text-neutral-900">Worksheets</h2>
+                <p className="text-sm text-neutral-500">Create and manage AI-generated worksheets</p>
+              </div>
+            </div>
+            <PrimaryButton
+              type="button"
+              onClick={() => setShowGeneratorModal(true)}
+              showArrow={false}
+            >
+              <Plus className="w-4 h-4" />
+              Create Worksheet
+            </PrimaryButton>
+          </div>
+        </div>
+
+        {/* Content */}
+        {loading ? (
+          <div className="flex justify-center items-center py-16">
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          </div>
+        ) : worksheets.length === 0 ? (
+          <div className="text-center py-16 px-6">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+              <FileQuestion className="w-8 h-8 text-primary" />
+            </div>
+            <h3 className="text-lg font-semibold text-neutral-900 mb-2">No worksheets yet</h3>
+            <p className="text-neutral-500 mb-6 max-w-sm mx-auto">
+              Create AI-generated worksheets from your uploaded class materials to test student understanding.
+            </p>
+            <PrimaryButton
+              type="button"
               onClick={() => setShowGeneratorModal(true)}
             >
-              Create New Worksheet
-            </button>
+              Create Your First Worksheet
+            </PrimaryButton>
           </div>
+        ) : (
+          <div ref={cardsRef} className="p-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {worksheets.map((worksheet) => (
+              <div
+                key={worksheet.id}
+                className="worksheet-card bg-neutral-50 rounded-xl border border-neutral-200 p-5 hover:border-primary/50 hover:shadow-md transition-all duration-200 opacity-0"
+              >
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-white border border-neutral-200 flex items-center justify-center flex-shrink-0">
+                      <ClipboardList className="w-4 h-4 text-primary" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-semibold text-neutral-900 line-clamp-2 leading-tight">{worksheet.title}</h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        {new Date(worksheet.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                </div>
 
-          {loading ? (
-            <div className="flex justify-center items-center py-12">
-              <span className="loading loading-spinner loading-lg text-primary"></span>
-            </div>
-          ) : worksheets.length === 0 ? (
-            <div className="text-center py-12">
-              <p className="text-primary-content/80 mb-4">
-                No worksheets have been created yet.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="table">
-                <thead>
-                  <tr className="text-primary-content">
-                    <th>Title</th>
-                    <th>Created At</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {worksheets.map((worksheet) => (
-                    <tr key={worksheet.id} className="text-primary-content/90 hover:bg-base-300">
-                      <td>{worksheet.title}</td>
-                      <td>{new Date(worksheet.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        <div className="flex gap-2">
-                          <button
-                            className="btn btn-sm btn-outline border-primary-content text-primary-content hover:bg-primary hover:border-primary"
-                            onClick={() => handlePreviewExistingWorksheet(worksheet)}
-                          >
-                            Preview
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline border-primary-content text-primary-content hover:bg-primary hover:border-primary"
-                            onClick={() => setViewingSubmissionsFor(worksheet)}
-                          >
-                            View Submissions
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline border-error text-error hover:bg-error hover:text-error-content"
-                            onClick={() => handleDeleteWorksheet(worksheet)}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+                <div className="flex gap-2 mt-4">
+                  <button
+                    onClick={() => handlePreviewExistingWorksheet(worksheet)}
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 hover:border-neutral-400 transition-colors"
+                  >
+                    <Eye className="w-4 h-4" />
+                    Preview
+                  </button>
+                  <button
+                    onClick={() => setViewingSubmissionsFor(worksheet)}
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-primary bg-primary/10 border border-primary/20 rounded-lg hover:bg-primary/20 transition-colors"
+                  >
+                    <Users className="w-4 h-4" />
+                    Submissions
+                  </button>
+                  <button
+                    onClick={() => handleDeleteWorksheet(worksheet)}
+                    className="p-2 text-neutral-400 hover:text-error hover:bg-error/10 rounded-lg transition-colors"
+                    title="Delete worksheet"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
+      {/* Generator Modal */}
       {showGeneratorModal && (
-        <div className="modal modal-open">
-          <div className="modal-box w-11/12 max-w-5xl bg-base-100">
-            <h3 className="font-bold text-lg mb-4 text-base-content">Generate New Worksheet</h3>
-            <WorksheetGenerator onWorksheetGenerated={handleWorksheetGenerated} />
-            <div className="modal-action">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl">
+            <div className="p-5 border-b border-neutral-100 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Plus className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-neutral-900">Generate New Worksheet</h3>
+                  <p className="text-sm text-neutral-500">Create questions from your class materials</p>
+                </div>
+              </div>
               <button
                 onClick={() => setShowGeneratorModal(false)}
-                className="btn"
+                className="p-2 hover:bg-neutral-100 rounded-lg transition-colors"
               >
-                Close
+                <X className="w-5 h-5 text-neutral-500" />
               </button>
             </div>
+            <div className="p-5 overflow-y-auto max-h-[calc(90vh-120px)]">
+              <WorksheetGenerator onWorksheetGenerated={handleWorksheetGenerated} />
+            </div>
           </div>
-          <div className="modal-backdrop" onClick={() => setShowGeneratorModal(false)}></div>
         </div>
       )}
-    </>
+    </div>
   );
 }

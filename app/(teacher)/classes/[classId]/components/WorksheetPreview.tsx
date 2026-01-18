@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Check, Pencil, Trash2, X, ChevronUp, ChevronDown, Plus, CheckCircle } from 'lucide-react';
 
 type Question = {
   question_text: string;
@@ -244,7 +245,7 @@ export function WorksheetPreview({
                     disabled={qIndex === 0}
                     title="Move up"
                   >
-                    ↑
+                    <ChevronUp className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => moveQuestionDown(qIndex)}
@@ -252,19 +253,30 @@ export function WorksheetPreview({
                     disabled={qIndex === worksheetData.questions.length - 1}
                     title="Move down"
                   >
-                    ↓
+                    <ChevronDown className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => setEditingQuestionIndex(editingQuestionIndex === qIndex ? null : qIndex)}
-                    className="btn btn-sm btn-ghost"
+                    className="btn btn-sm btn-ghost gap-1"
                   >
-                    {editingQuestionIndex === qIndex ? '✓ Done' : '✏️ Edit'}
+                    {editingQuestionIndex === qIndex ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        Done
+                      </>
+                    ) : (
+                      <>
+                        <Pencil className="w-4 h-4" />
+                        Edit
+                      </>
+                    )}
                   </button>
                   <button
                     onClick={() => deleteQuestion(qIndex)}
-                    className="btn btn-sm btn-ghost text-error"
+                    className="btn btn-sm btn-ghost text-error gap-1"
                   >
-                    🗑️ Delete
+                    <Trash2 className="w-4 h-4" />
+                    Delete
                   </button>
                 </div>
               </div>
@@ -317,7 +329,7 @@ export function WorksheetPreview({
                           onClick={() => removeOption(qIndex, oIndex)}
                           className="btn btn-sm btn-ghost text-error"
                         >
-                          ✕
+                          <X className="w-4 h-4" />
                         </button>
                       )}
                     </div>
@@ -330,8 +342,9 @@ export function WorksheetPreview({
                       + Add Option
                     </button>
                   )}
-                  <p className="text-sm text-base-content/60">
-                    ✓ Select the correct answer by clicking the radio button
+                  <p className="text-sm text-base-content/60 flex items-center gap-1">
+                    <CheckCircle className="w-3 h-3" />
+                    Select the correct answer by clicking the radio button
                   </p>
                 </div>
               )}

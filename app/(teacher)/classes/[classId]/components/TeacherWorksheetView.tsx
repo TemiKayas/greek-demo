@@ -6,12 +6,14 @@ import { SubmissionReview } from './SubmissionReview';
 
 type Submission = {
     id: string;
+    worksheetId: string;
+    studentId: string;
+    answers: any; // JsonValue from Prisma
+    submittedAt: Date;
     student: {
         name: string;
         email: string;
     };
-    submittedAt: Date;
-    answers: any;
 };
 
 type TeacherWorksheetViewProps = {
@@ -71,8 +73,8 @@ export function TeacherWorksheetView({ worksheet, onBack }: TeacherWorksheetView
               <tbody>
                 {submissions.map(sub => (
                   <tr key={sub.id} className="text-primary-content/90 hover:bg-base-300">
-                    <td className="text-primary-content">{sub.student.name}</td>
-                    <td className="text-primary-content">{sub.student.email}</td>
+                    <td className="text-primary-content">{sub.student?.name || 'Unknown'}</td>
+                    <td className="text-primary-content">{sub.student?.email || 'N/A'}</td>
                     <td className="text-primary-content">{new Date(sub.submittedAt).toLocaleString()}</td>
                     <td>
                       <button

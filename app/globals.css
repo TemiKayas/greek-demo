@@ -1,10 +1,25 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
-/* Light Theme (Default) */
+/**
+ * ClassChat Global Styles
+ * Updated color system with light, warm neutrals and accessible blues
+ * No brown backgrounds, no purple - clean and professional
+ */
+
+/* Default Theme (Light) */
 :root {
-  --background: #B4B8AB;
-  --foreground: #153243;
+  /* Background & Foreground */
+  --background: #FAFAF9;      /* Light warm gray */
+  --foreground: #1A1A19;      /* Dark text */
+
+  /* Surface colors */
+  --surface: #FFFFFF;
+  --surface-elevated: #F5F5F4;
+
+  /* Border colors */
+  --border: #E7E7E5;
+  --border-hover: #D4D4D0;
 }
 
 @theme inline {
@@ -13,64 +28,56 @@
   --font-sans: var(--font-quicksand);
   --font-mono: var(--font-geist-mono);
 
-  /* ClassChat Light Theme */
-  --color-primary: #284B63;        /* Accent color */
-  --color-primary-content: #F4F9E9;
-  --color-secondary: #153243;      /* Dark blue */
-  --color-secondary-content: #F4F9E9;
-  --color-accent: #284B63;         /* Accent */
-  --color-accent-content: #F4F9E9;
-  --color-neutral: #153243;        /* Dark blue */
-  --color-neutral-content: #F4F9E9;
-  --color-base-100: #B4B8AB;       /* Light off-white background */
-  --color-base-200: #153243;       /* Dark blue for cards */
-  --color-base-300: #0f2836;       /* Darker shade */
-  --color-base-content: #153243;   /* Dark text */
-  --color-info: #284B63;
-  --color-info-content: #F4F9E9;
-  --color-success: #6B8E23;
-  --color-success-content: #F4F9E9;
-  --color-warning: #D4AF37;
-  --color-warning-content: #153243;
-  --color-error: #D4764E;
-  --color-error-content: #F4F9E9;
+  /* Primary - Professional Blue */
+  --color-primary: #0D7FEA;           /* Main blue for CTAs */
+  --color-primary-content: #FFFFFF;
+
+  /* Secondary - Aegean Blue */
+  --color-secondary: #1E88E5;         /* Aegean blue for secondary actions */
+  --color-secondary-content: #FFFFFF;
+
+  /* Accent - Mediterranean */
+  --color-accent: #0277BD;            /* Mediterranean blue */
+  --color-accent-content: #FFFFFF;
+
+  /* Neutral - Light warm grays (no brown!) */
+  --color-neutral: #737370;           /* Medium gray */
+  --color-neutral-content: #FFFFFF;
+
+  /* Base colors - Light & clean */
+  --color-base-100: #FAFAF9;         /* Page background - very light warm gray */
+  --color-base-200: #F5F5F4;         /* Elevated surfaces - off-white */
+  --color-base-300: #E7E7E5;         /* Subtle borders */
+  --color-base-content: #1A1A19;     /* Dark text */
+
+  /* Semantic colors */
+  --color-info: #1E88E5;             /* Info blue */
+  --color-info-content: #FFFFFF;
+
+  --color-success: #6B8E23;          /* Olive green for success */
+  --color-success-content: #FFFFFF;
+
+  --color-warning: #D4AF37;          /* Ancient gold for warnings */
+  --color-warning-content: #1A1A19;
+
+  --color-error: #D4764E;            /* Terracotta for errors */
+  --color-error-content: #FFFFFF;
+
+  /* Border radius */
   --rounded-btn: 0.5rem;
   --rounded-box: 0.75rem;
+  --rounded-badge: 9999px;
 }
 
-/* Light Theme */
-[data-theme="light"] {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
-
-  /* Greek Light Theme - Navy, Gray, Light Blue */
-  --color-primary: #1e3a8a;        /* Navy blue */
-  --color-primary-content: #ffffff;
-  --color-secondary: #3B82F6;      /* Light blue */
-  --color-secondary-content: #ffffff;
-  --color-accent: #60A5FA;         /* Lighter blue */
-  --color-accent-content: #ffffff;
-  --color-neutral: #6b7280;        /* Gray */
-  --color-neutral-content: #ffffff;
-  --color-base-100: #ffffff;       /* White */
-  --color-base-200: #f1f5f9;       /* Light gray */
-  --color-base-300: #e2e8f0;       /* Medium gray */
-  --color-base-content: #0f172a;   /* Dark text */
-  --color-info: #3B82F6;           /* Light blue */
-  --color-info-content: #ffffff;
-  --color-success: #60A5FA;        /* Light blue (no green) */
-  --color-success-content: #ffffff;
-  --color-warning: #3B82F6;        /* Light blue (no orange) */
-  --color-warning-content: #ffffff;
-  --color-error: #1e3a8a;          /* Navy (no red) */
-  --color-error-content: #ffffff;
-}
+/* ============================================================================
+   BASE STYLES
+   ============================================================================ */
 
 html {
   overflow: hidden;
   height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
@@ -81,18 +88,142 @@ body {
   height: 100%;
   overscroll-behavior: none;
   -webkit-overflow-scrolling: touch;
+  line-height: 1.6;
+  font-size: 16px;
 }
 
-/* Dark theme pattern overlay */
+/* ============================================================================
+   TYPOGRAPHY SYSTEM
+   ============================================================================ */
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+}
+
+h2 {
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+h3 {
+  font-size: clamp(1.25rem, 3vw, 1.875rem);
+}
+
+h4 {
+  font-size: clamp(1.125rem, 2.5vw, 1.5rem);
+}
+
+h5 {
+  font-size: 1.25rem;
+}
+
+h6 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 1rem 0;
+  line-height: 1.6;
+}
+
+/* Body text variations */
+.text-large {
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+.text-small {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.text-xs {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* Text colors */
+.text-secondary {
+  color: #525250;
+}
+
+.text-tertiary {
+  color: #737370;
+}
+
+.text-muted {
+  color: #A8A8A3;
+}
+
+/* ============================================================================
+   DECORATIVE PATTERNS
+   ============================================================================ */
+
+/* Subtle Greek-inspired pattern overlay */
 .greek-pattern {
   background-image:
-    linear-gradient(45deg, #3B82F6 12.5%, transparent 12.5%, transparent 50%, #3B82F6 50%, #3B82F6 62.5%, transparent 62.5%, transparent 100%),
-    linear-gradient(135deg, transparent 0%, transparent 37.5%, #60A5FA 37.5%, #60A5FA 50%, transparent 50%, transparent 87.5%, #60A5FA 87.5%, #60A5FA 100%);
+    linear-gradient(45deg, #0D7FEA 12.5%, transparent 12.5%, transparent 50%, #0D7FEA 50%, #0D7FEA 62.5%, transparent 62.5%, transparent 100%),
+    linear-gradient(135deg, transparent 0%, transparent 37.5%, #1E88E5 37.5%, #1E88E5 50%, transparent 50%, transparent 87.5%, #1E88E5 87.5%, #1E88E5 100%);
   background-size: 20px 20px;
-  opacity: 0.03;
+  opacity: 0.02;
 }
 
-/* custom animations */
+/* ============================================================================
+   UTILITY CLASSES
+   ============================================================================ */
+
+/* Focus states */
+*:focus-visible {
+  outline: 2px solid #0D7FEA;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Smooth scrolling */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Selection color */
+::selection {
+  background-color: #AED4FF;
+  color: #063B6E;
+}
+
+/* Scrollbar styling (webkit browsers) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F5F5F4;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4D4D0;
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A8A8A3;
+}
+
+/* ============================================================================
+   ANIMATIONS
+   ============================================================================ */
+
 @keyframes fadeIn {
   0% { opacity: 0; }
   100% { opacity: 1; }
@@ -108,14 +239,44 @@ body {
   100% { transform: translateX(0); opacity: 1; }
 }
 
+@keyframes slideInLeft {
+  0% { transform: translateX(-20px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes scaleIn {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Animation utility classes */
 .animate-fade-in {
-  animation: fadeIn 0.5s ease-in;
+  animation: fadeIn 0.5s ease-out;
 }
 
 .animate-slide-up {
-  animation: slideUp 0.5s ease-out;
+  animation: slideUp 0.6s ease-out;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.5s ease-out;
+  animation: slideInRight 0.6s ease-out;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 0.6s ease-out;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.4s ease-out;
+}
+
+/* Respect reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { uploadMultipleClassFiles } from '@/app/actions/fileUpload';
+import { Upload, FileText, CheckCircle, AlertCircle, AlertTriangle, Loader2 } from 'lucide-react';
 
 type UploadStage = 'idle' | 'validating' | 'uploading' | 'creating' | 'processing' | 'complete';
 
@@ -84,7 +85,7 @@ export function FileUploadSection({ classId, onUploadComplete }: FileUploadSecti
         // Show success message (in atomic mode, all succeed or all fail)
         if (uploadedFiles.length > 0) {
           setSuccess(
-            `✅ Successfully uploaded all ${uploadedFiles.length} file(s)! Processing in background...`
+            `Successfully uploaded ${uploadedFiles.length} file(s)! Processing in background...`
           );
           setUploadStage('complete');
           form.reset();
@@ -109,83 +110,102 @@ export function FileUploadSection({ classId, onUploadComplete }: FileUploadSecti
     }
   }
 
-  return (
-    <div className="card bg-base-200 p-6">
-      <h3 className="text-lg font-semibold mb-4">Upload Class Materials</h3>
-      <p className="text-sm text-gray-600 mb-4">
-        Upload PDF, DOCX, or TXT files. You can select multiple files at once.
-        <span className="font-semibold text-primary"> All files must succeed or the entire upload will be cancelled.</span>
-      </p>
+  const stageInfo = {
+    validating: { title: 'Validating files...', desc: 'Checking file types and sizes' },
+    uploading: { title: 'Uploading to storage...', desc: 'Transferring files to cloud storage' },
+    creating: { title: 'Creating records...', desc: 'Saving file information' },
+    processing: { title: 'Starting processing...', desc: 'Files will be processed shortly' },
+    complete: { title: 'Upload complete!', desc: 'All files uploaded successfully' },
+  };
 
-      <form onSubmit={handleUpload}>
-        <div className="form-control">
-          <label className="label">
-            <span className="label-text">Select files (PDF, DOCX, TXT - max 50MB each, 250MB total)</span>
-          </label>
+  return (
+    <div className="bg-white rounded-xl border border-neutral-200 shadow-sm">
+      <div className="p-5 border-b border-neutral-100">
+        <div className="flex items-center gap-3">
+          <Upload className="w-5 h-5 text-neutral-400" />
+          <div>
+            <h3 className="font-semibold text-neutral-900">Upload Class Materials</h3>
+            <p className="text-sm text-neutral-500 mt-0.5">
+              PDF, DOCX, or TXT files. All files must succeed or the upload will be cancelled.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <form onSubmit={handleUpload} className="p-5">
+        <div className="border-2 border-dashed border-neutral-200 rounded-xl p-6 text-center hover:border-primary/50 transition-colors">
           <input
             type="file"
             name="files"
             accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-            className="file-input file-input-bordered w-full"
+            className="hidden"
+            id="file-upload"
             required
             disabled={uploading}
             multiple
             onChange={handleFileSelect}
           />
-          {selectedFiles.length > 0 && (
-            <label className="label">
-              <span className="label-text-alt text-success">
-                {selectedFiles.length} file(s) selected
-              </span>
-            </label>
-          )}
+          <label htmlFor="file-upload" className="cursor-pointer">
+            <FileText className="w-10 h-10 text-neutral-300 mx-auto mb-3" />
+            <p className="text-neutral-700 font-medium mb-1">
+              {selectedFiles.length > 0
+                ? `${selectedFiles.length} file(s) selected`
+                : 'Click to select files'}
+            </p>
+            <p className="text-sm text-neutral-500">
+              or drag and drop (max 50MB each, 250MB total)
+            </p>
+          </label>
         </div>
 
+        {selectedFiles.length > 0 && (
+          <div className="mt-4 p-3 bg-neutral-50 rounded-lg">
+            <p className="text-sm text-neutral-600 mb-2 font-medium">Selected files:</p>
+            <div className="space-y-1">
+              {selectedFiles.map((file, idx) => (
+                <div key={idx} className="flex items-center gap-2 text-sm text-neutral-700">
+                  <FileText className="w-4 h-4 text-neutral-400" />
+                  <span>{file.name}</span>
+                  <span className="text-neutral-400">({(file.size / 1024).toFixed(1)} KB)</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {success && (
-          <div className="alert alert-success mt-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{success}</span>
+          <div className="mt-4 p-3 rounded-lg bg-success/10 border border-success/20 flex items-center gap-3">
+            <CheckCircle className="w-5 h-5 text-success flex-shrink-0" />
+            <span className="text-sm text-success">{success}</span>
           </div>
         )}
 
         {error && (
-          <div className="alert alert-error mt-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{error}</span>
+          <div className="mt-4 p-3 rounded-lg bg-error/10 border border-error/20 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-error flex-shrink-0" />
+            <span className="text-sm text-error">{error}</span>
           </div>
         )}
 
         {/* Upload Stage Progress */}
-        {uploading && (
-          <div className="mt-4 p-4 bg-base-300 rounded-lg">
+        {uploading && uploadStage !== 'idle' && (
+          <div className="mt-4 p-4 bg-neutral-50 rounded-lg border border-neutral-200">
             <div className="flex items-center gap-3 mb-3">
-              <span className="loading loading-spinner loading-md text-primary"></span>
+              <Loader2 className="w-5 h-5 text-primary animate-spin" />
               <div className="flex-1">
-                <p className="font-semibold text-primary-content">
-                  {uploadStage === 'validating' && '🔍 Validating files...'}
-                  {uploadStage === 'uploading' && '📤 Uploading to storage...'}
-                  {uploadStage === 'creating' && '💾 Creating database records...'}
-                  {uploadStage === 'processing' && '⚙️ Starting background processing...'}
-                  {uploadStage === 'complete' && '✅ Upload complete!'}
+                <p className="font-medium text-neutral-900">
+                  {stageInfo[uploadStage as keyof typeof stageInfo]?.title}
                 </p>
-                <p className="text-sm text-primary-content/70">
-                  {uploadStage === 'validating' && 'Checking file types and sizes...'}
-                  {uploadStage === 'uploading' && 'Transferring files to cloud storage...'}
-                  {uploadStage === 'creating' && 'Saving file information...'}
-                  {uploadStage === 'processing' && 'Files will be processed shortly...'}
-                  {uploadStage === 'complete' && 'All files uploaded successfully!'}
+                <p className="text-sm text-neutral-500">
+                  {stageInfo[uploadStage as keyof typeof stageInfo]?.desc}
                 </p>
               </div>
             </div>
 
             {/* Progress bar */}
-            <div className="w-full bg-base-100 rounded-full h-2">
+            <div className="w-full bg-neutral-200 rounded-full h-1.5">
               <div
-                className="bg-primary h-2 rounded-full transition-all duration-500"
+                className="bg-primary h-1.5 rounded-full transition-all duration-500"
                 style={{
                   width: uploadStage === 'validating' ? '25%' :
                          uploadStage === 'uploading' ? '50%' :
@@ -196,48 +216,41 @@ export function FileUploadSection({ classId, onUploadComplete }: FileUploadSecti
               ></div>
             </div>
 
-            <p className="text-xs text-warning mt-3 flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              Do not close this page or navigate away
-            </p>
+            <div className="flex items-center gap-2 mt-3 text-xs text-warning">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Do not close this page or navigate away</span>
+            </div>
           </div>
         )}
 
         <button
           type="submit"
-          className="btn btn-primary mt-4 w-full"
+          className="btn btn-primary w-full mt-4 gap-2"
           disabled={uploading || selectedFiles.length === 0}
         >
           {uploading ? (
             <>
-              <span className="loading loading-spinner"></span>
-              Processing...
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Uploading...
             </>
           ) : (
             <>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
+              <Upload className="w-4 h-4" />
               Upload {selectedFiles.length > 0 ? `${selectedFiles.length} File(s)` : 'Files'}
             </>
           )}
         </button>
       </form>
 
-      <div className="divider"></div>
-
-      <div className="text-sm text-gray-500">
-        <p className="font-semibold mb-2">Supported formats:</p>
-        <ul className="list-disc list-inside space-y-1">
-          <li>PDF (.pdf) - Documents and textbooks</li>
-          <li>Word (.docx) - Microsoft Word documents</li>
-          <li>Text (.txt) - Plain text files</li>
-        </ul>
-        <p className="mt-3 text-xs text-gray-400">
-          💡 Tip: Hold Ctrl/Cmd to select multiple files at once
-        </p>
+      <div className="px-5 pb-5">
+        <div className="border-t border-neutral-100 pt-4">
+          <p className="text-xs text-neutral-500 font-medium mb-2">Supported formats:</p>
+          <div className="flex gap-4 text-xs text-neutral-500">
+            <span>PDF (.pdf)</span>
+            <span>Word (.docx)</span>
+            <span>Text (.txt)</span>
+          </div>
+        </div>
       </div>
     </div>
   );

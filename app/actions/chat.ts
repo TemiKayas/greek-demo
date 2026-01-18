@@ -30,14 +30,14 @@ interface MessageWithSources {
 interface ConversationWithDetails {
   id: string;
   userId: string;
-  classId: string;
+  classId: string | null;
   title: string | null;
   createdAt: Date;
   updatedAt: Date;
   class: {
     id: string;
     name: string;
-  };
+  } | null;
   messages: ChatMessage[];
   _count: {
     messages: number;
@@ -158,7 +158,11 @@ export async function sendChatMessage(
       return { success: false, error: 'Conversation not found or unauthorized' };
     }
 
-    console.log(`[RAG Chat] Processing message for class: ${conversation.class.name}`);
+    if (!conversation.classId) {
+      return { success: false, error: 'No class associated with this conversation' };
+    }
+
+    console.log(`[RAG Chat] Processing message for class: ${conversation.class?.name || 'Unknown'}`);
 
     // Save user message
     await db.chatMessage.create({
@@ -342,7 +346,7 @@ export async function getConversationMessages(
 
     // Verify access (student owns conversation OR teacher owns class)
     const isStudent = session.user.role === 'STUDENT' && conversation.userId === session.user.id;
-    const isTeacher = session.user.role === 'TEACHER' && conversation.class.teacherId === session.user.id;
+    const isTeacher = session.user.role === 'TEACHER' && conversation.class?.teacherId === session.user.id;
 
     if (!isStudent && !isTeacher) {
       return { success: false, error: 'Unauthorized' };
