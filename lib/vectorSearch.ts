@@ -169,7 +169,7 @@ export async function hybridSearch(
         SELECT
           fc.id as "chunkId",
           fc.content,
-          ts_rank_cd(fc.content_tsv, websearch_to_tsquery('english', ${query})) as "bm25Score",
+          ts_rank_cd(fc.content_tsv, to_tsquery('english', array_to_string(tsvector_to_array(to_tsvector('english', ${QUERY})), ' | '))) as "bm25Score",
           cf."fileName" as "fileName",
           cf.id as "fileId",
           fc."chunkIndex" as "chunkIndex",
@@ -183,8 +183,8 @@ export async function hybridSearch(
         JOIN "ClassFile" cf ON fc."fileId" = cf.id
         WHERE fc."classId" = ${classId}
           AND fc."chunkType" = 'CHILD'
-          AND fc.content_tsv @@ websearch_to_tsquery('english', ${query})
-        ORDER BY ts_rank_cd(fc.content_tsv, websearch_to_tsquery('english', ${query})) DESC
+          AND fc.content_tsv @@ to_tsquery('english', array_to_string(tsvector_to_array(to_tsvector('english', ${QUERY})), ' | '))
+        ORDER BY ts_rank_cd(fc.content_tsv, to_tsquery('english', array_to_string(tsvector_to_array(to_tsvector('english', ${QUERY})), ' | '))) DESC
         LIMIT 90
       `
     ]);
