@@ -8,7 +8,7 @@
 export const RAG_CONFIG = {
   // The number of initial candidates to retrieve from the vector search.
   // A higher 'k' increases the chance of finding relevant documents (recall) but adds latency.
-  initialK: 30,
+  initialK: 15,
 
   // The final number of top candidates to pass to the reranker.
   // The reranker is a more sophisticated (and slower) model that re-evaluates the top candidates.

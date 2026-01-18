@@ -148,7 +148,7 @@ export async function hybridSearch(
           AND fc."chunkType" = 'CHILD'
           AND fc.embedding IS NOT NULL
         ORDER BY fc.embedding <=> ${queryEmbedding}::vector
-        LIMIT ${topK * 3}
+        LIMIT 90
       `,
 
       // BM25 full-text search (child chunks only)
@@ -169,7 +169,7 @@ export async function hybridSearch(
         SELECT
           fc.id as "chunkId",
           fc.content,
-          ts_rank_cd(fc.content_tsv, plainto_tsquery('english', ${query})) as "bm25Score",
+          ts_rank_cd(fc.content_tsv, to_tsquery('english', array_to_string(tsvector_to_array(to_tsvector('english', ${query})), ' | '))) as "bm25Score",
           cf."fileName" as "fileName",
           cf.id as "fileId",
           fc."chunkIndex" as "chunkIndex",
@@ -183,9 +183,9 @@ export async function hybridSearch(
         JOIN "ClassFile" cf ON fc."fileId" = cf.id
         WHERE fc."classId" = ${classId}
           AND fc."chunkType" = 'CHILD'
-          AND fc.content_tsv @@ plainto_tsquery('english', ${query})
-        ORDER BY ts_rank_cd(fc.content_tsv, plainto_tsquery('english', ${query})) DESC
-        LIMIT ${topK * 3}
+          AND fc.content_tsv @@ to_tsquery('english', array_to_string(tsvector_to_array(to_tsvector('english', ${query})), ' | '))
+        ORDER BY ts_rank_cd(fc.content_tsv, to_tsquery('english', array_to_string(tsvector_to_array(to_tsvector('english', ${query})), ' | '))) DESC
+        LIMIT 90
       `
     ]);
 
@@ -455,7 +455,7 @@ export async function ragSearch(
   classId: string,
   query: string,
   options: {
-    initialK?: number;      // Number of chunks to retrieve from hybrid search (default: 30)
+    initialK?: number;      // Number of chunks to retrieve from hybrid search (default: 15)
     finalK?: number;        // Number of chunks to return after reranking (default: 5)
     vectorWeight?: number;  // Weight for vector similarity (default: 0.7)
     bm25Weight?: number;    // Weight for BM25 score (default: 0.3)
@@ -463,7 +463,7 @@ export async function ragSearch(
   } = {}
 ): Promise<HierarchicalSearchResult[]> {
   const {
-    initialK = 30,
+    initialK = 15,
     finalK = 5,
     vectorWeight = 0.7,
     bm25Weight = 0.3,
@@ -507,17 +507,45 @@ export async function ragSearch(
 
       const rerankedIndices = await rerankChunks(query, chunksToRerank, finalK);
 
-      // Reorder results based on reranking scores
-      finalResults = rerankedIndices.map(({ index, score }) => {
+      console.log(`[RAG Search] Reranking complete. Top score: ${rerankedIndices[0]?.score || 0}`);
+
+      // Dynamic chunk selection and tier determination based on reranker scores
+      const scores = rerankedIndices.map(r => r.score);
+      const s1 = scores[0];
+      
+      // Dynamic chunk count: always include s1, then include si if (s1 - si) <= 3
+      const selectedIndices: number[] = [0]; // Always include top chunk
+      for (let i = 1; i < rerankedIndices.length && selectedIndices.length < finalK; i++) {
+        const si = scores[i];
+        if (s1 - si <= 3) {
+          selectedIndices.push(i);
+        } else {
+          break; // Stop at first violation
+        }
+      }
+
+      // Determine tier: Tier-1 if s1 >= 9 and (s1 - s3) >= 3, otherwise Tier-2
+      const s3 = scores[2] ?? s1; // Use s1 if s3 doesn't exist
+      const isTier1 = s1 >= 9 && (s1 - s3) >= 3;
+      const tier = isTier1 ? 'Tier-1' : 'Tier-2';
+
+      // Select chunks based on dynamic selection
+      const selectedRerankedIndices = selectedIndices.map(idx => rerankedIndices[idx]);
+      const selectedScores = selectedIndices.map(idx => scores[idx]);
+
+      // Build final results with tier-based parent content handling
+      finalResults = selectedRerankedIndices.map(({ index, score }) => {
         const result = hybridResults[index];
         return {
           ...result,
           similarity: score / 10, // Normalize 0-10 score to 0-1
-          // Store reranking info in a way that doesn't break the type
+          // Tier-1: use child chunks only (clear parentContent)
+          // Tier-2: use parent chunks (keep parentContent as is)
+          parentContent: isTier1 ? undefined : result.parentContent,
         };
       });
 
-      console.log(`[RAG Search] Reranking complete. Top score: ${rerankedIndices[0]?.score || 0}`);
+      console.log(`[RAG Search] Dynamic Selection: ${tier}, ${finalResults.length} chunks, scores: [${selectedScores.map(s => s.toFixed(2)).join(', ')}]`);
     } else {
       // No reranking, just take top finalK
       finalResults = hybridResults.slice(0, finalK);
