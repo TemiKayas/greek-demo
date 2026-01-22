@@ -277,7 +277,7 @@ export async function rerankChunks(
 
     // Build scoring prompt
     const scoringPrompt = `You are an expert at evaluating search result relevance.
-Your task is to score how well each text passage answers or relates to the user's query.
+Your task is to score how well each text passage explicitly or implicitly provides concepts, rules, structures, examples, or other information that can be used as building blocks to construct at least some portion of the answer.
 
 USER QUERY: "${query}"
 
@@ -286,12 +286,10 @@ For each passage below, provide:
 2. Brief reasoning (1 sentence)
 
 Score based on:
-- Direct answer to the query (highest priority)
-- Semantic relevance to query concepts
-- Specificity and detail level
-- Contextual usefulness
-
-PASSAGES TO SCORE:
+- How much useful information the passage contains. Useful information includes concepts, rules, examples, or patterns that can be used to explain the answer or some part of the answer.
+- Semantic relevance to the query concepts
+- Contextual usefulness for composing a correct answer using taught material
+- A passage should receive a high score if it teaches concepts, rules, or structures that can aid in answering some portion of the query.
 
 ${chunks.map((chunk, index) => `
 [Passage ${index + 1}]
