@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { getClassFiles } from '@/app/actions/fileUpload';
+import { FileText, File, Loader2, Eye, X, ExternalLink, CheckCircle } from 'lucide-react';
+import gsap from 'gsap';
 
 interface FileListSidebarProps {
   classId: string;
@@ -24,6 +26,7 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
   const [files, setFiles] = useState<ClassFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [previewFile, setPreviewFile] = useState<ClassFile | null>(null);
+  const filesRef = useRef<HTMLDivElement>(null);
 
   const loadFiles = useCallback(async () => {
     setLoading(true);
@@ -39,6 +42,17 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
     loadFiles();
   }, [classId, loadFiles]);
 
+  // Animate files on load
+  useEffect(() => {
+    if (!loading && filesRef.current) {
+      const fileItems = filesRef.current.querySelectorAll('.file-item');
+      gsap.fromTo(fileItems,
+        { opacity: 0, x: 10 },
+        { opacity: 1, x: 0, duration: 0.3, stagger: 0.05, ease: 'power2.out' }
+      );
+    }
+  }, [loading, files]);
+
   function formatFileSize(bytes: number): string {
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
@@ -47,24 +61,12 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
 
   function getFileIcon(mimeType: string) {
     if (mimeType.includes('pdf')) {
-      return (
-        <svg className="w-6 h-6 text-error" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 2l5 5h-5V4zM8 18v-1h8v1H8zm0-4v-1h8v1H8zm0-4V9h5v1H8z"/>
-        </svg>
-      );
+      return <FileText className="w-5 h-5 text-neutral-500" />;
     }
     if (mimeType.includes('word') || mimeType.includes('docx')) {
-      return (
-        <svg className="w-6 h-6 text-info" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 2l5 5h-5V4zm-2 14H9l-1-4-1 4H5l2-7h2l1 4 1-4h2l2 7z"/>
-        </svg>
-      );
+      return <FileText className="w-5 h-5 text-neutral-500" />;
     }
-    return (
-      <svg className="w-6 h-6 text-primary-content/70" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 2l5 5h-5V4zM8 18v-1h8v1H8z"/>
-      </svg>
-    );
+    return <File className="w-5 h-5 text-neutral-400" />;
   }
 
   function handleFileClick(file: ClassFile) {
@@ -77,7 +79,7 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
   if (loading) {
     return (
       <div className="flex justify-center items-center py-8">
-        <span className="loading loading-spinner loading-md text-primary"></span>
+        <Loader2 className="w-6 h-6 text-primary animate-spin" />
       </div>
     );
   }
@@ -85,15 +87,13 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
   if (files.length === 0) {
     return (
       <div className="text-center py-8 px-4">
-        <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-primary-content/10 flex items-center justify-center">
-          <svg className="w-6 h-6 text-primary-content/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
+        <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-neutral-100 flex items-center justify-center">
+          <FileText className="w-6 h-6 text-neutral-400" />
         </div>
-        <p className="text-sm text-primary-content/80 font-medium">
+        <p className="text-sm text-neutral-700 font-medium">
           No materials yet
         </p>
-        <p className="text-xs text-primary-content/60 mt-2">
+        <p className="text-xs text-neutral-500 mt-2">
           Your teacher will upload materials soon
         </p>
       </div>
@@ -101,59 +101,54 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 px-3 mb-4">
-        <svg className="w-5 h-5 text-primary-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-        </svg>
-        <h3 className="font-semibold text-sm text-primary-content">Class Materials</h3>
-      </div>
-      {files.map((file) => {
-        const isPdf = file.fileType.includes('pdf');
-        return (
-          <div
-            key={file.id}
-            onClick={() => handleFileClick(file)}
-            className={`p-3 rounded-lg transition-colors border border-primary-content/10 ${
-              isPdf ? 'hover:bg-base-300 cursor-pointer hover:border-primary-content/30' : 'cursor-default'
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <div className="flex-shrink-0">{getFileIcon(file.fileType)}</div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium truncate text-primary-content" title={file.fileName}>
-                    {file.fileName}
-                  </p>
-                  {isPdf && (
-                    <svg className="w-4 h-4 text-primary-content/50 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                  )}
+    <div>
+      <h3 className="font-semibold text-sm text-neutral-900 mb-4">Class Materials</h3>
+      <div ref={filesRef} className="space-y-2">
+        {files.map((file) => {
+          const isPdf = file.fileType.includes('pdf');
+          return (
+            <div
+              key={file.id}
+              onClick={() => handleFileClick(file)}
+              className={`file-item p-3 rounded-lg border transition-all duration-200 opacity-0 ${
+                isPdf
+                  ? 'bg-white border-neutral-200 hover:border-primary/50 hover:shadow-sm cursor-pointer'
+                  : 'bg-neutral-50 border-neutral-100 cursor-default'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-neutral-100 flex items-center justify-center">
+                  {getFileIcon(file.fileType)}
                 </div>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <span className="text-xs text-primary-content/70">
-                    {formatFileSize(file.fileSize)}
-                  </span>
-                  <span className="text-xs text-primary-content/50">•</span>
-                  <span className="text-xs text-primary-content/70">
-                    {file._count.chunks} sections
-                  </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-medium truncate text-neutral-900" title={file.fileName}>
+                      {file.fileName}
+                    </p>
+                    {isPdf && (
+                      <Eye className="w-3.5 h-3.5 text-neutral-400 flex-shrink-0" />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-neutral-500">
+                      {formatFileSize(file.fileSize)}
+                    </span>
+                    <span className="text-xs text-neutral-300">•</span>
+                    <span className="text-xs text-neutral-500">
+                      {file._count.chunks} sections
+                    </span>
+                  </div>
                 </div>
-                <p className="text-xs text-primary-content/50 mt-1">
-                  Added {new Date(file.createdAt).toLocaleDateString()}
-                </p>
               </div>
             </div>
-          </div>
-        );
-      })}
-      <div className="px-3 pt-4 border-t border-primary-content/20">
-        <div className="flex items-center justify-between text-xs text-primary-content/70">
-          <span>{files.length} file{files.length !== 1 ? 's' : ''} available</span>
-          <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-success"></span>
+          );
+        })}
+      </div>
+      <div className="mt-4 pt-4 border-t border-neutral-200">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-neutral-500">{files.length} file{files.length !== 1 ? 's' : ''} available</span>
+          <span className="flex items-center gap-1.5 text-green-600">
+            <CheckCircle className="w-3.5 h-3.5" />
             Ready
           </span>
         </div>
@@ -161,57 +156,52 @@ export function FileListSidebar({ classId }: FileListSidebarProps) {
 
       {/* PDF Preview Modal */}
       {previewFile && (
-        <div className="modal modal-open">
-          <div className="modal-box w-11/12 max-w-6xl h-[90vh] bg-base-100 p-0 flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-primary-content/20">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl w-full max-w-6xl h-[90vh] shadow-2xl flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-neutral-200">
               <div className="flex items-center gap-3">
-                <svg className="w-5 h-5 text-error" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 2l5 5h-5V4zM8 18v-1h8v1H8zm0-4v-1h8v1H8zm0-4V9h5v1H8z"/>
-                </svg>
+                <div className="w-10 h-10 rounded-lg bg-neutral-100 flex items-center justify-center">
+                  <FileText className="w-5 h-5 text-neutral-600" />
+                </div>
                 <div>
-                  <h3 className="font-bold text-base-content">{previewFile.fileName}</h3>
-                  <p className="text-xs text-base-content/70">
+                  <h3 className="font-semibold text-neutral-900">{previewFile.fileName}</h3>
+                  <p className="text-xs text-neutral-500">
                     {formatFileSize(previewFile.fileSize)} • {previewFile._count.chunks} sections
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setPreviewFile(null)}
-                className="btn btn-sm btn-circle btn-ghost"
+                className="p-2 hover:bg-neutral-100 rounded-lg transition-colors"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="w-5 h-5 text-neutral-500" />
               </button>
             </div>
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 overflow-hidden bg-neutral-100">
               <iframe
                 src={previewFile.blobUrl}
                 className="w-full h-full border-0"
                 title={previewFile.fileName}
               />
             </div>
-            <div className="p-4 border-t border-primary-content/20 flex justify-between items-center">
+            <div className="p-4 border-t border-neutral-200 flex justify-between items-center bg-white">
               <a
                 href={previewFile.blobUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn btn-sm btn-outline"
+                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors"
               >
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
+                <ExternalLink className="w-4 h-4" />
                 Open in New Tab
               </a>
               <button
                 onClick={() => setPreviewFile(null)}
-                className="btn btn-sm btn-primary"
+                className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary/90 transition-colors"
               >
                 Close
               </button>
             </div>
           </div>
-          <div className="modal-backdrop" onClick={() => setPreviewFile(null)}></div>
         </div>
       )}
     </div>

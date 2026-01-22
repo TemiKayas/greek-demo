@@ -23,15 +23,18 @@ export default function Header() {
   function handleLogoHover() {
     if (logoRef.current) {
       const letters = logoRef.current.querySelectorAll('.logo-letter');
+      // Kill any running animations to prevent conflicts
+      gsap.killTweensOf(letters);
       // Animate letters up with a wave effect on hover
       gsap.to(letters, {
         y: -5,
-        duration: 0.3,
+        duration: 0.4,
         stagger: {
-          each: 0.04,
+          each: 0.03,
           from: 'start',
         },
-        ease: 'elastic.out(1.2, 0.5)',
+        ease: 'power3.out',
+        overwrite: 'auto',
       });
     }
   }
@@ -39,15 +42,18 @@ export default function Header() {
   function handleLogoLeave() {
     if (logoRef.current) {
       const letters = logoRef.current.querySelectorAll('.logo-letter');
+      // Kill any running animations to prevent glitches
+      gsap.killTweensOf(letters);
       // Animate letters back down smoothly
       gsap.to(letters, {
         y: 0,
-        duration: 0.25,
+        duration: 0.3,
         stagger: {
-          each: 0.03,
-          from: 'end',
+          each: 0.02,
+          from: 'start',
         },
         ease: 'power2.out',
+        overwrite: 'auto',
       });
     }
   }

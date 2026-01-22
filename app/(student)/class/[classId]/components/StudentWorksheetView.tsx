@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { submitWorksheet } from '@/app/actions/worksheet';
+import { ArrowLeft, Loader2, Send, CheckCircle2 } from 'lucide-react';
+import gsap from 'gsap';
 
 type Question = {
   question_text: string;
@@ -29,6 +31,8 @@ export function StudentWorksheetView({ worksheet, onBack }: StudentWorksheetView
   const [loading, setLoading] = useState(true);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const questionsRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function fetchWorksheet() {
@@ -44,6 +48,27 @@ export function StudentWorksheetView({ worksheet, onBack }: StudentWorksheetView
     }
     fetchWorksheet();
   }, [worksheet.filePath]);
+
+  // Animate questions on load
+  useEffect(() => {
+    if (!loading && questionsRef.current) {
+      const questions = questionsRef.current.querySelectorAll('.question-card');
+      gsap.fromTo(questions,
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.4, stagger: 0.1, ease: 'power2.out' }
+      );
+    }
+  }, [loading, worksheetData]);
+
+  // Animate container on mount
+  useEffect(() => {
+    if (containerRef.current) {
+      gsap.fromTo(containerRef.current,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }
+      );
+    }
+  }, []);
 
   function handleAnswerChange(questionIndex: number, answer: string) {
     setAnswers(prev => ({ ...prev, [questionIndex]: answer }));
@@ -63,87 +88,195 @@ export function StudentWorksheetView({ worksheet, onBack }: StudentWorksheetView
   }
 
   if (loading) {
-    return <div className="text-center p-8"><span className="loading loading-spinner loading-lg"></span></div>;
+    return (
+      <div className="flex justify-center items-center py-16">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
   }
 
   if (!worksheetData) {
-    return <div className="alert alert-error">Failed to load worksheet.</div>;
+    return (
+      <div className="p-6">
+        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+          <p className="text-red-700 font-medium">Failed to load worksheet. Please try again.</p>
+          <button onClick={onBack} className="mt-4 text-sm text-red-600 hover:text-red-800 underline">
+            Go back
+          </button>
+        </div>
+      </div>
+    );
   }
 
+  const answeredCount = Object.keys(answers).length;
+  const totalQuestions = worksheetData.questions.length;
+  const progressPercent = (answeredCount / totalQuestions) * 100;
+
   return (
-    <div className="p-4">
-      <button onClick={onBack} className="btn btn-outline mb-4">← Back to List</button>
-      <h2 className="text-3xl font-bold mb-6 text-base-content">{worksheetData.title}</h2>
-
-      <div className="space-y-8">
-        {worksheetData.questions.map((q, index) => (
-          <div key={index} className="card bg-base-100 border border-base-300 shadow-md">
-            <div className="card-body">
-              <p className="font-semibold text-lg text-base-content">{index + 1}. {q.question_text}</p>
-
-              {q.type === 'multiple_choice' && q.options && (
-                <div className="space-y-2 mt-2">
-                  {q.options.map((option, i) => (
-                    <div key={i} className="form-control">
-                      <label className="label cursor-pointer">
-                        <span className="label-text text-base-content">{option}</span>
-                        <input
-                          type="radio"
-                          name={`question-${index}`}
-                          className="radio checked:bg-primary"
-                          value={option}
-                          onChange={(e) => handleAnswerChange(index, e.target.value)}
-                        />
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {q.type === 'true_false' && (
-                <div className="space-y-2 mt-2">
-                  <div className="form-control">
-                    <label className="label cursor-pointer">
-                      <span className="label-text text-base-content">True</span>
-                      <input type="radio" name={`question-${index}`} className="radio checked:bg-primary" value="True" onChange={(e) => handleAnswerChange(index, e.target.value)} />
-                    </label>
-                  </div>
-                  <div className="form-control">
-                    <label className="label cursor-pointer">
-                      <span className="label-text text-base-content">False</span>
-                      <input type="radio" name={`question-${index}`} className="radio checked:bg-error" value="False" onChange={(e) => handleAnswerChange(index, e.target.value)} />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {q.type === 'short_answer' && (
-                <input
-                  type="text"
-                  className="input input-bordered w-full mt-2 bg-base-100 text-base-content"
-                  onChange={(e) => handleAnswerChange(index, e.target.value)}
-                />
-              )}
-
-              {q.type === 'paragraph' && (
-                <textarea
-                  className="textarea textarea-bordered w-full h-32 mt-2 bg-base-100 text-base-content"
-                  onChange={(e) => handleAnswerChange(index, e.target.value)}
-                ></textarea>
-              )}
+    <div ref={containerRef} className="p-6">
+      <div className="max-w-3xl mx-auto">
+        {/* Header */}
+        <div className="bg-white rounded-xl border border-neutral-200 shadow-sm mb-6">
+          <div className="p-5 border-b border-neutral-100">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-2 text-sm text-neutral-500 hover:text-neutral-900 transition-colors mb-4"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Worksheets
+            </button>
+            <h1 className="text-xl font-semibold text-neutral-900">{worksheetData.title}</h1>
+            <p className="text-sm text-neutral-500 mt-1">{totalQuestions} questions</p>
+          </div>
+          {/* Progress bar */}
+          <div className="px-5 py-3 bg-neutral-50 rounded-b-xl">
+            <div className="flex items-center justify-between text-sm mb-2">
+              <span className="text-neutral-600">Progress</span>
+              <span className="font-medium text-neutral-900">{answeredCount} of {totalQuestions} answered</span>
+            </div>
+            <div className="h-2 bg-neutral-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-primary rounded-full transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
           </div>
-        ))}
-      </div>
+        </div>
 
-      <div className="mt-8 flex justify-end">
-        <button
-          className={`btn btn-primary ${submitting ? 'loading' : ''}`}
-          onClick={handleSubmit}
-          disabled={submitting}
-        >
-          {submitting ? 'Submitting...' : 'Submit Worksheet'}
-        </button>
+        {/* Questions */}
+        <div ref={questionsRef} className="space-y-4">
+          {worksheetData.questions.map((q, index) => {
+            const isAnswered = answers[index] !== undefined;
+            return (
+              <div
+                key={index}
+                className={`question-card bg-white rounded-xl border shadow-sm transition-all duration-200 opacity-0 ${
+                  isAnswered ? 'border-primary/30 bg-primary/5' : 'border-neutral-200'
+                }`}
+              >
+                <div className="p-5">
+                  <div className="flex items-start gap-3 mb-4">
+                    <span className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-sm font-medium ${
+                      isAnswered ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-600'
+                    }`}>
+                      {isAnswered ? <CheckCircle2 className="w-4 h-4" /> : index + 1}
+                    </span>
+                    <p className="font-medium text-neutral-900 leading-relaxed">{q.question_text}</p>
+                  </div>
+
+                  {q.type === 'multiple_choice' && q.options && (
+                    <div className="space-y-2 ml-10">
+                      {q.options.map((option, i) => (
+                        <label
+                          key={i}
+                          className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                            answers[index] === option
+                              ? 'border-primary bg-primary/5'
+                              : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`question-${index}`}
+                            value={option}
+                            checked={answers[index] === option}
+                            onChange={(e) => handleAnswerChange(index, e.target.value)}
+                            className="w-4 h-4 text-primary focus:ring-primary"
+                          />
+                          <span className="text-neutral-700">{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {q.type === 'true_false' && (
+                    <div className="flex gap-3 ml-10">
+                      {['True', 'False'].map((option) => (
+                        <label
+                          key={option}
+                          className={`flex-1 flex items-center justify-center gap-2 p-3 rounded-lg border cursor-pointer transition-all ${
+                            answers[index] === option
+                              ? option === 'True' ? 'border-green-500 bg-green-50 text-green-700' : 'border-red-500 bg-red-50 text-red-700'
+                              : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-700'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name={`question-${index}`}
+                            value={option}
+                            checked={answers[index] === option}
+                            onChange={(e) => handleAnswerChange(index, e.target.value)}
+                            className="sr-only"
+                          />
+                          <span className="font-medium">{option}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {q.type === 'short_answer' && (
+                    <div className="ml-10">
+                      <input
+                        type="text"
+                        placeholder="Type your answer..."
+                        value={answers[index] || ''}
+                        onChange={(e) => handleAnswerChange(index, e.target.value)}
+                        className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-neutral-900 placeholder:text-neutral-400"
+                      />
+                    </div>
+                  )}
+
+                  {q.type === 'paragraph' && (
+                    <div className="ml-10">
+                      <textarea
+                        placeholder="Write your response..."
+                        value={answers[index] || ''}
+                        onChange={(e) => handleAnswerChange(index, e.target.value)}
+                        rows={4}
+                        className="w-full px-4 py-3 rounded-lg border border-neutral-200 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-none text-neutral-900 placeholder:text-neutral-400"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Submit */}
+        <div className="mt-6 bg-white rounded-xl border border-neutral-200 shadow-sm p-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-neutral-600">
+                {answeredCount === totalQuestions
+                  ? 'All questions answered!'
+                  : `${totalQuestions - answeredCount} question${totalQuestions - answeredCount !== 1 ? 's' : ''} remaining`
+                }
+              </p>
+            </div>
+            <button
+              onClick={handleSubmit}
+              disabled={submitting || answeredCount === 0}
+              className={`flex items-center gap-2 px-6 py-2.5 rounded-lg font-medium transition-all ${
+                submitting || answeredCount === 0
+                  ? 'bg-neutral-100 text-neutral-400 cursor-not-allowed'
+                  : 'bg-primary text-white hover:bg-primary/90'
+              }`}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  Submit Worksheet
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
