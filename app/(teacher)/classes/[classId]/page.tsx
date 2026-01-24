@@ -11,10 +11,13 @@ import {
   deleteClass,
 } from '@/app/actions/class';
 import { generateInviteQRCode } from '@/lib/utils/qr-code';
-import { FileUploadSection } from './components/FileUploadSection';
-import { FileList } from './components/FileList';
-import { ChatHistoryView } from './components/ChatHistoryView';
-import { WorksheetHome } from './components/WorksheetHome';
+import dynamic from 'next/dynamic';
+
+const FileUploadSection = dynamic(() => import('./components/FileUploadSection').then(m => m.FileUploadSection), { ssr: false });
+const FileList = dynamic(() => import('./components/FileList').then(m => m.FileList), { ssr: false });
+const ChatHistoryView = dynamic(() => import('./components/ChatHistoryView').then(m => m.ChatHistoryView), { ssr: false });
+const WorksheetHome = dynamic(() => import('./components/WorksheetHome').then(m => m.WorksheetHome), { ssr: false });
+
 import {
   ArrowLeft,
   Users,

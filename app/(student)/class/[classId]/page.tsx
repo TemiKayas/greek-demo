@@ -4,9 +4,12 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { getClassDetails } from '@/app/actions/class';
-import { ChatInterface } from './components/ChatInterface';
-import { FileListSidebar } from './components/FileListSidebar';
-import { StudentWorksheetList } from './components/StudentWorksheetList';
+import dynamic from 'next/dynamic';
+
+const ChatInterface = dynamic(() => import('./components/ChatInterface').then(m => m.ChatInterface), { ssr: false });
+const FileListSidebar = dynamic(() => import('./components/FileListSidebar').then(m => m.FileListSidebar), { ssr: false });
+const StudentWorksheetList = dynamic(() => import('./components/StudentWorksheetList').then(m => m.StudentWorksheetList), { ssr: false });
+
 import { ArrowLeft, MessageCircle, ClipboardList, PanelRightClose, PanelRightOpen, Loader2, AlertCircle } from 'lucide-react';
 import gsap from 'gsap';
 

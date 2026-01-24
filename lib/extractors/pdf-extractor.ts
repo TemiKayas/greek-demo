@@ -1,4 +1,3 @@
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import { createWorker } from 'tesseract.js';
 import { convertPdfToImage } from './poppler-wrapper';
@@ -6,12 +5,16 @@ import { promises as fs } from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 
-// Configure worker for PDF.js
-if (typeof window === 'undefined') {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/legacy/build/pdf.worker.mjs';
+// Helper to get pdfjsLib dynamically to avoid SSR issues with DOMMatrix
+async function getPdfJsLib() {
+  const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  if (typeof window === 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/legacy/build/pdf.worker.mjs';
+  }
+  return pdfjsLib;
 }
 
-// Interfaces (assuming they are defined as before)
+// Interfaces
 export interface PDFPage {
   pageNumber: number;
   text: string;
@@ -83,6 +86,8 @@ async function ocrPdfPage(pdfFilePath: string, pageNum: number, fileId: string):
 }
 
 export async function extractPDFWithPages(buffer: Buffer, fileId?: string): Promise<PDFExtractionResult> {
+  const pdfjsLib = await getPdfJsLib();
+  
   // Use fileId for unique temp file naming (prevents race conditions in parallel processing)
   const uniqueId = fileId || `${Date.now()}_${Math.random().toString(36).substring(7)}`;
   const tempFilePath = path.join(os.tmpdir(), `temp_pdf_${uniqueId}.pdf`);
@@ -119,10 +124,14 @@ export async function extractPDFWithPages(buffer: Buffer, fileId?: string): Prom
         pageText = await ocrPdfPage(tempFilePath, pageNum, uniqueId);
       }
 
-      fullText += `\n\n=== Page ${pageNum} ===\n\n${pageText}`;
+      fullText += `
+
+=== Page ${pageNum} ===
+
+${pageText}`;
 
       const images: PDFImage[] = [];
-      const hasImages = await detectImages(page);
+      const hasImages = await detectImages(page, pdfjsLib);
       if (hasImages) {
         console.log(`[PDF Extractor] Extracting image from page ${pageNum} via system Poppler...`);
         // Use fileId to ensure unique temp file names (prevents race conditions)
@@ -161,11 +170,17 @@ export async function extractPDFWithPages(buffer: Buffer, fileId?: string): Prom
     console.error('[PDF Extractor] Error extracting PDF:', error);
     throw new Error(`Failed to extract PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
   } finally {
-    await fs.unlink(tempFilePath); // Ensure temp file is always deleted
+    // Check if file exists before trying to unlink to avoid errors in catch block
+    try {
+        await fs.access(tempFilePath);
+        await fs.unlink(tempFilePath);
+    } catch (e) {
+        // File already deleted or never created
+    }
   }
 }
 
-async function detectImages(page: pdfjsLib.PDFPageProxy): Promise<boolean> {
+async function detectImages(page: any, pdfjsLib: any): Promise<boolean> {
   const ops = await page.getOperatorList();
   for (let i = 0; i < ops.fnArray.length; i++) {
     if (ops.fnArray[i] === pdfjsLib.OPS.paintImageXObject) {
