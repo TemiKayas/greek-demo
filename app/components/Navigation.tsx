@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { logout } from '@/app/actions/auth';
+import { signOut } from 'next-auth/react';
 import { useState, useRef } from 'react';
 import gsap from 'gsap';
 
@@ -25,9 +25,7 @@ export default function Navigation({ user }: Props) {
 
   async function handleSignOut() {
     setIsLoggingOut(true);
-    await logout();
-    router.push('/');
-    router.refresh();
+    await signOut({ callbackUrl: '/' });
   }
 
   // GSAP animation handlers for Sign Up button
