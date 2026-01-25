@@ -33,9 +33,8 @@ async function getPdfJsLib() {
   }
 
   const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  if (typeof window === 'undefined') {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/legacy/build/pdf.worker.mjs';
-  }
+  // pdfjs-dist as an external package handles worker setup automatically in Node.js
+  
   return pdfjsLib;
 }
 
