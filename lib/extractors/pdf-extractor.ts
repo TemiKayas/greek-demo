@@ -33,7 +33,13 @@ async function getPdfJsLib() {
   }
 
   const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  // pdfjs-dist as an external package handles worker setup automatically in Node.js
+  
+  // Explicitly set worker source for Node.js environment
+  // We use process.cwd() to get the correct absolute path in the Vercel Lambda environment
+  if (typeof window === 'undefined') {
+    const workerPath = path.join(process.cwd(), 'node_modules', 'pdfjs-dist', 'legacy', 'build', 'pdf.worker.mjs');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerPath;
+  }
   
   return pdfjsLib;
 }
