@@ -7,6 +7,31 @@ import * as os from 'os';
 
 // Helper to get pdfjsLib dynamically to avoid SSR issues with DOMMatrix
 async function getPdfJsLib() {
+  if (typeof window === 'undefined') {
+    // Polyfill DOMMatrix for Node.js environment if missing
+    // This is required for pdfjs-dist v4+ in non-browser environments
+    if (!(global as any).DOMMatrix) {
+        (global as any).DOMMatrix = class DOMMatrix {
+            a: number; b: number; c: number; d: number; e: number; f: number;
+            constructor(init?: number[]) {
+                this.a = 1; this.b = 0; this.c = 0; this.d = 1; this.e = 0; this.f = 0;
+                if (Array.isArray(init) && init.length >= 6) {
+                    [this.a, this.b, this.c, this.d, this.e, this.f] = init;
+                }
+            }
+            
+            // Basic method stubs to prevent crashes
+            multiply() { return this; }
+            translate() { return this; }
+            scale() { return this; }
+            rotate() { return this; }
+            transformPoint(p: any) { return p; }
+            inverse() { return this; }
+            toString() { return `matrix(${this.a}, ${this.b}, ${this.c}, ${this.d}, ${this.e}, ${this.f})`; }
+        };
+    }
+  }
+
   const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs');
   if (typeof window === 'undefined') {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs-dist/legacy/build/pdf.worker.mjs';
