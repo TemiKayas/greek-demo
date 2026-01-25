@@ -79,11 +79,21 @@ async function ocrPdfPage(pdfFilePath: string, pageNum: number, fileId: string):
   console.log(`[PDF Extractor] OCR on page ${pageNum} via pdf-poppler...`);
 
   // Use absolute path for tesseract worker in Node.js environment
-  const workerPath = path.resolve(process.cwd(), 'node_modules', 'tesseract.js', 'src', 'worker-script', 'node', 'index.js');
+  const workerPath = path.join(process.cwd(), 'node_modules', 'tesseract.js', 'src', 'worker-script', 'node', 'index.js');
+  
+  console.log(`[PDF Extractor] Initializing Tesseract worker with path: ${workerPath}`);
 
-  const worker = await createWorker('eng', 1, {
-    workerPath: workerPath,
-  });
+  let worker;
+  try {
+    worker = await createWorker('eng', 1, {
+      workerPath: workerPath,
+      // On some serverless environments, we might need to specify the cache path
+      cachePath: os.tmpdir(),
+    });
+  } catch (error) {
+    console.error(`[PDF Extractor] Failed to create Tesseract worker:`, error);
+    throw new Error(`Tesseract initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
 
   // Use fileId to ensure unique temp file names (prevents race conditions)
   const outPrefix = `pdf_page_ocr_${fileId}_${pageNum}`;

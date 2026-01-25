@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     },
     proxyClientMaxBodySize: '250mb',
   },
-  serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
+  serverExternalPackages: ['pdf-parse', 'pdfjs-dist', 'tesseract.js', 'node-fetch'],
 };
 
 export default nextConfig;
