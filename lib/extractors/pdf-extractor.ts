@@ -78,17 +78,20 @@ export interface PDFExtractionResult {
 async function ocrPdfPage(pdfFilePath: string, pageNum: number, fileId: string): Promise<string> {
   console.log(`[PDF Extractor] OCR on page ${pageNum} via pdf-poppler...`);
 
-  // Use absolute path for tesseract worker in Node.js environment
-  const workerPath = path.join(process.cwd(), 'node_modules', 'tesseract.js', 'src', 'worker-script', 'node', 'index.js');
-  
-  console.log(`[PDF Extractor] Initializing Tesseract worker with path: ${workerPath}`);
+  // We rely on Tesseract.js default worker resolution since it is marked as external
+  // But we MUST provide a writable cache path for the language data
+  const cachePath = path.join(os.tmpdir(), 'tesseract_cache');
+  try {
+    await fs.mkdir(cachePath, { recursive: true });
+  } catch (e) {
+    // Ignore if exists
+  }
 
   let worker;
   try {
     worker = await createWorker('eng', 1, {
-      workerPath: workerPath,
-      // On some serverless environments, we might need to specify the cache path
-      cachePath: os.tmpdir(),
+      cachePath,
+      logger: m => console.log(`[Tesseract] ${m.status}: ${m.progress}`), // Optional: logging
     });
   } catch (error) {
     console.error(`[PDF Extractor] Failed to create Tesseract worker:`, error);
